@@ -1,11 +1,15 @@
 // Person B — QTE Engine (Detroit: Become Human style prompt plate).
-// Contract: qte({ key, type, count, timeMs, label, onProgress }) -> Promise<boolean>
-// Supports: 'tap', 'hold', 'mash', and untimed mode (when timeMs is omitted).
+// Contract: qte({ key, type, count, timeMs, label, x, y, drift, onProgress }) -> Promise<boolean>
+// Supports: 'tap', 'hold', 'mash', untimed mode (no timeMs), custom x/y (%), drift jitter,
+// 180ms untimed press cooldown, auto-pause on tab switch, and Esc pause menu control.
 
 const RING_RADIUS = 38;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const HOLD_RING_RADIUS = 32;
 const HOLD_RING_CIRCUMFERENCE = 2 * Math.PI * HOLD_RING_RADIUS;
+const UNTIMED_COOLDOWN_MS = 180;
+const DEFAULT_X_PERCENT = 50;
+const DEFAULT_Y_PERCENT = 74;
 
 const SPECIAL_KEY_LABELS = {
   space: 'SPACE',
@@ -19,7 +23,8 @@ const SPECIAL_KEY_LABELS = {
   shift: 'SHIFT',
 };
 
-let activeCancelFn = null;
+let activeController = null;
+let manualPaused = false;
 
 function normalizeKeySpec(rawKey = 'Space') {
   const input = String(rawKey).trim();
@@ -75,10 +80,17 @@ function createSvgElement(tag, attrs = {}) {
 }
 
 export function cancelActiveQte() {
-  if (typeof activeCancelFn === 'function') {
-    const fn = activeCancelFn;
-    activeCancelFn = null;
-    fn();
+  if (activeController) {
+    const ctrl = activeController;
+    activeController = null;
+    ctrl.cancel();
+  }
+}
+
+export function setQtePaused(paused) {
+  manualPaused = Boolean(paused);
+  if (activeController) {
+    activeController.syncPause();
   }
 }
 
@@ -88,6 +100,9 @@ export function qte({
   count,
   timeMs,
   label = '',
+  x,
+  y,
+  drift = false,
   onProgress,
 } = {}) {
   // Ensure only one prompt is active at a time.
@@ -115,14 +130,25 @@ export function qte({
     ? (hasExplicitCount ? count * 1000 : (hasTimeMs ? timeMs : 1500))
     : 0;
 
+  const posX = typeof x === 'number' && Number.isFinite(x) ? x : DEFAULT_X_PERCENT;
+  const posY = typeof y === 'number' && Number.isFinite(y) ? y : DEFAULT_Y_PERCENT;
+
   // Build prompt plate DOM
   const anchor = document.createElement('div');
   anchor.className = 'qte-anchor';
+  anchor.style.left = `${posX}%`;
+  anchor.style.top = `${posY}%`;
 
   const plate = document.createElement('div');
-  plate.className = `qte-plate is-mode-${mode}${isUntimed ? ' is-untimed' : ''}`;
+  plate.className =
+    `qte-plate is-mode-${mode}` +
+    `${isUntimed ? ' is-untimed' : ''}` +
+    `${drift ? ' is-drifting' : ''}`;
   plate.setAttribute('role', 'group');
   plate.setAttribute('aria-label', label || `${mode} ${keySpec.display}`);
+
+  const flashOverlay = document.createElement('div');
+  flashOverlay.className = 'qte-flash';
 
   // Left: key button wrapped with SVG timer ring & optional hold ring
   const control = document.createElement('div');
@@ -175,7 +201,7 @@ export function qte({
   control.appendChild(svg);
   control.appendChild(keyBtn);
 
-  // Right: metadata, label, progress pips/bar
+  // Right: metadata, label, progress notches/bar
   const info = document.createElement('div');
   info.className = 'qte-info';
 
@@ -187,7 +213,8 @@ export function qte({
 
   const modeTag = document.createElement('span');
   modeTag.className = 'qte-mode-tag';
-  modeTag.textContent = isUntimed ? 'UNTIMED' : `${(timeMs / 1000).toFixed(1)}S`;
+  const defaultModeLabel = isUntimed ? 'UNTIMED' : `${(timeMs / 1000).toFixed(1)}S`;
+  modeTag.textContent = defaultModeLabel;
 
   typeRow.appendChild(verbEl);
   typeRow.appendChild(modeTag);
@@ -231,7 +258,7 @@ export function qte({
   } else {
     countReadout = document.createElement('span');
     countReadout.className = 'qte-count-readout';
-    countReadout.textContent = 'KEY OR CLICK';
+    countReadout.textContent = drift ? 'UNSTABLE · KEY/CLICK' : 'KEY OR CLICK';
     subRow.appendChild(countReadout);
   }
 
@@ -246,6 +273,7 @@ export function qte({
   barFill.className = 'qte-bar-fill';
   barWrap.appendChild(barFill);
 
+  plate.appendChild(flashOverlay);
   plate.appendChild(control);
   plate.appendChild(info);
   plate.appendChild(barWrap);
@@ -266,17 +294,49 @@ export function qte({
     let rafId = 0;
     let finishTimer = 0;
     let doneCount = 0;
+    let lastAcceptedPressAt = 0;
+
+    // Timer & pause state (tracks active elapsed ms so pauses freeze cleanly)
+    let activeElapsedMs = 0;
+    let lastFrameTime = performance.now();
+    let tabHiddenPaused = Boolean(document.hidden);
+
+    // Drift jitter state (for Wanda)
+    let nextDriftAt = 0;
+    let driftX = 0;
+    let driftY = 0;
+    let driftSkew = 0;
 
     // Hold state
     let keyHeld = false;
     let pointerHeld = false;
+    let activePointerId = null;
     let holdElapsedMs = 0;
     let lastProgressBucket = -1;
 
-    const startTime = performance.now();
-    let lastFrameTime = startTime;
-
+    const isPaused = () => manualPaused || tabHiddenPaused;
     const isCurrentlyHolding = () => keyHeld || pointerHeld;
+
+    const clearHeldState = () => {
+      keyHeld = false;
+      pointerHeld = false;
+      activePointerId = null;
+      plate.classList.remove('is-holding', 'is-pressed');
+    };
+
+    const syncPause = () => {
+      const paused = isPaused();
+      plate.classList.toggle('is-paused', paused);
+      modeTag.textContent = paused ? 'PAUSED' : defaultModeLabel;
+      if (paused) {
+        clearHeldState();
+        if (drift && window.gsap) {
+          window.gsap.set(plate, { x: 0, y: 0, skewX: 0 });
+        }
+      } else {
+        lastFrameTime = performance.now();
+      }
+    };
 
     const updateTimerVisual = (remainingFraction) => {
       if (isUntimed) return;
@@ -307,15 +367,22 @@ export function qte({
       }
     };
 
-    const pulsePlate = () => {
+    const pulsePlate = (heavy = false) => {
       plate.classList.add('is-pressed');
-      window.setTimeout(() => plate.classList.remove('is-pressed'), 90);
+      window.setTimeout(() => plate.classList.remove('is-pressed'), heavy ? 140 : 90);
       if (window.gsap) {
         window.gsap.fromTo(
           keyBtn,
-          { scale: 0.9 },
-          { scale: 1, duration: 0.14, ease: 'power2.out', clearProps: 'transform' }
+          { scale: heavy ? 0.84 : 0.9 },
+          { scale: 1, duration: heavy ? 0.2 : 0.14, ease: 'power2.out', clearProps: 'transform' }
         );
+        if (heavy) {
+          window.gsap.fromTo(
+            plate,
+            { y: 3 },
+            { y: 0, duration: 0.18, ease: 'power2.out' }
+          );
+        }
       }
     };
 
@@ -332,12 +399,12 @@ export function qte({
       window.removeEventListener('keyup', onKeyUp, true);
       window.removeEventListener('blur', onBlur);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      keyBtn.removeEventListener('pointerdown', onPointerDown);
+      plate.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
       keyBtn.removeEventListener('click', onClick);
-      if (activeCancelFn === cancel) {
-        activeCancelFn = null;
+      if (activeController === controller) {
+        activeController = null;
       }
     };
 
@@ -346,58 +413,79 @@ export function qte({
       settled = true;
       detachListeners();
 
+      if (window.gsap) {
+        window.gsap.killTweensOf(plate);
+        window.gsap.killTweensOf(keyBtn);
+        window.gsap.killTweensOf(flashOverlay);
+      }
+
       if (instant) {
         anchor.remove();
         resolve(result);
         return;
       }
 
-      plate.classList.remove('is-holding', 'is-urgent');
+      plate.classList.remove('is-holding', 'is-urgent', 'is-paused');
       plate.classList.add(result ? 'is-success' : 'is-fail');
 
       if (window.gsap) {
         if (result) {
-          window.gsap.to(plate, {
-            scale: 1.04,
-            opacity: 0,
-            duration: 0.22,
-            ease: 'power2.out',
+          // Crisp muted-emerald lock-in flash
+          window.gsap.set(plate, { x: 0, y: 0, skewX: 0 });
+          window.gsap.timeline({
             onComplete: () => {
               anchor.remove();
               resolve(true);
             },
-          });
+          })
+            .fromTo(flashOverlay, { opacity: 0.9 }, { opacity: 0, duration: 0.24, ease: 'power2.out' }, 0)
+            .to(plate, { scale: 1.04, duration: 0.08, ease: 'power2.out' }, 0)
+            .to(plate, { scale: 1.0, opacity: 0, duration: 0.18, ease: 'power2.in' }, 0.09);
         } else {
+          // Tight crimson horizontal shudder
+          window.gsap.set(plate, { x: 0, y: 0, skewX: 0 });
           window.gsap.timeline({
             onComplete: () => {
               anchor.remove();
               resolve(false);
             },
           })
-            .to(plate, { x: -8, duration: 0.05 })
-            .to(plate, { x: 8, duration: 0.06 })
-            .to(plate, { x: -5, duration: 0.05 })
-            .to(plate, { x: 0, opacity: 0, duration: 0.18 });
+            .fromTo(flashOverlay, { opacity: 0.95 }, { opacity: 0.25, duration: 0.22, ease: 'power2.out' }, 0)
+            .to(plate, { x: -7, duration: 0.035 }, 0)
+            .to(plate, { x: 7, duration: 0.04 }, 0.035)
+            .to(plate, { x: -5, duration: 0.035 }, 0.075)
+            .to(plate, { x: 4, duration: 0.035 }, 0.11)
+            .to(plate, { x: -2, duration: 0.03 }, 0.145)
+            .to(plate, { x: 0, opacity: 0, duration: 0.14, ease: 'power2.in' }, 0.18);
         }
       } else {
+        flashOverlay.style.opacity = '0.8';
         finishTimer = window.setTimeout(() => {
           anchor.remove();
           resolve(result);
-        }, 200);
+        }, 220);
       }
     };
 
     const cancel = () => {
-      if (window.gsap) {
-        window.gsap.killTweensOf(plate);
-        window.gsap.killTweensOf(keyBtn);
-      }
       finalize(false, true);
     };
 
+    const controller = { cancel, syncPause };
+
     const registerPress = () => {
-      if (settled) return;
-      pulsePlate();
+      if (settled || isPaused()) return;
+
+      // Untimed prompts use a 180ms cooldown so presses feel heavy (e.g. Loki's 6 SPACE presses).
+      if (isUntimed) {
+        const now = performance.now();
+        if (lastAcceptedPressAt > 0 && now - lastAcceptedPressAt < UNTIMED_COOLDOWN_MS) {
+          return;
+        }
+        lastAcceptedPressAt = now;
+      }
+
+      pulsePlate(isUntimed);
 
       if (mode === 'tap') {
         if (typeof onProgress === 'function') {
@@ -425,7 +513,9 @@ export function qte({
     };
 
     const onKeyDown = (event) => {
-      // Prevent Space from scrolling the page at all times during an active prompt.
+      if (isPaused()) return;
+
+      // Prevent Space from scrolling the page during an active prompt.
       if (event.code === 'Space' || event.key === ' ') {
         event.preventDefault();
       }
@@ -460,49 +550,102 @@ export function qte({
     };
 
     const onPointerDown = (event) => {
+      if (isPaused()) return;
       if (event.button !== undefined && event.button !== 0) return;
       event.preventDefault();
+      event.stopPropagation();
+
       if (mode === 'hold') {
         pointerHeld = true;
+        activePointerId = event.pointerId ?? null;
+        if (typeof plate.setPointerCapture === 'function' && activePointerId !== null) {
+          try {
+            plate.setPointerCapture(activePointerId);
+          } catch {
+            // Safe ignore if browser rejects capture
+          }
+        }
         plate.classList.add('is-holding', 'is-pressed');
       } else {
         registerPress();
       }
     };
 
-    const onPointerUp = () => {
-      if (mode === 'hold') {
-        pointerHeld = false;
-        if (!isCurrentlyHolding()) {
-          plate.classList.remove('is-holding', 'is-pressed');
+    const onPointerUp = (event) => {
+      if (mode !== 'hold') return;
+      if (activePointerId !== null && event.pointerId !== undefined && event.pointerId !== activePointerId) {
+        return;
+      }
+      if (typeof plate.releasePointerCapture === 'function' && activePointerId !== null) {
+        try {
+          if (plate.hasPointerCapture?.(activePointerId)) {
+            plate.releasePointerCapture(activePointerId);
+          }
+        } catch {
+          // Ignore
         }
+      }
+      pointerHeld = false;
+      activePointerId = null;
+      if (!isCurrentlyHolding()) {
+        plate.classList.remove('is-holding', 'is-pressed');
       }
     };
 
     const onClick = (event) => {
-      // Prevent double firing with pointerdown; click handles keyboard activation (Enter/Space on focused button).
+      // Prevent double firing with pointerdown; click handles synthetic keyboard activation.
       if (event.detail === 0 && mode !== 'hold') {
         registerPress();
       }
     };
 
     const onBlur = () => {
-      keyHeld = false;
-      pointerHeld = false;
-      plate.classList.remove('is-holding', 'is-pressed');
+      clearHeldState();
     };
 
     const onVisibilityChange = () => {
-      if (document.hidden) {
-        onBlur();
+      tabHiddenPaused = Boolean(document.hidden);
+      syncPause();
+    };
+
+    const applyDrift = (now) => {
+      if (!drift) return;
+      if (now >= nextDriftAt) {
+        // Brief chaotic glitch jitter for Wanda
+        const spike = Math.random() < 0.25;
+        driftX = (Math.random() - 0.5) * (spike ? 26 : 10);
+        driftY = (Math.random() - 0.5) * (spike ? 14 : 6);
+        driftSkew = spike ? (Math.random() - 0.5) * 9 : 0;
+        nextDriftAt = now + (spike ? 55 : 95 + Math.random() * 80);
+
+        if (window.gsap) {
+          window.gsap.to(plate, {
+            x: driftX,
+            y: driftY,
+            skewX: driftSkew,
+            duration: 0.06,
+            ease: 'power1.out',
+          });
+        } else {
+          plate.style.transform = `translate(${driftX}px, ${driftY}px) skewX(${driftSkew}deg)`;
+        }
       }
     };
 
     const tick = (now) => {
       if (settled) return;
+
+      if (isPaused()) {
+        lastFrameTime = now;
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+
       const dt = Math.max(0, Math.min(100, now - lastFrameTime));
       lastFrameTime = now;
-      const elapsedTotal = now - startTime;
+      activeElapsedMs += dt;
+
+      applyDrift(now);
 
       if (mode === 'hold') {
         const holding = isCurrentlyHolding();
@@ -533,19 +676,17 @@ export function qte({
         }
 
         if (hasTimeMs) {
-          const remaining = 1 - elapsedTotal / timeMs;
+          const remaining = 1 - activeElapsedMs / timeMs;
           updateTimerVisual(remaining);
-          // Allow finishing a hold that was already started before the window closed;
-          // miss if the timer expired while not holding.
-          if (elapsedTotal >= timeMs && !holding) {
+          if (activeElapsedMs >= timeMs && !holding) {
             finalize(false);
             return;
           }
         }
       } else if (hasTimeMs) {
-        const remaining = 1 - elapsedTotal / timeMs;
+        const remaining = 1 - activeElapsedMs / timeMs;
         updateTimerVisual(remaining);
-        if (elapsedTotal >= timeMs) {
+        if (activeElapsedMs >= timeMs) {
           finalize(false);
           return;
         }
@@ -554,16 +695,17 @@ export function qte({
       rafId = window.requestAnimationFrame(tick);
     };
 
-    activeCancelFn = cancel;
+    activeController = controller;
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('keyup', onKeyUp, true);
     window.addEventListener('blur', onBlur);
     document.addEventListener('visibilitychange', onVisibilityChange);
-    keyBtn.addEventListener('pointerdown', onPointerDown);
+    plate.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
     keyBtn.addEventListener('click', onClick);
 
+    syncPause();
     rafId = window.requestAnimationFrame(tick);
   });
 }

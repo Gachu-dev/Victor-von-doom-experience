@@ -1,24 +1,85 @@
 // Person B — Main entry point
-// Handles fixed 16:9 stage scaling, toggleable scene-select bar (`), and engine boot.
+// Wires Person C's real ui.say, keeps fx/audio stubs,
+// handles the Esc Pause Menu and backtick (`) scene-select shortcut bar.
+// (16:9 #stage sizing is handled directly in CSS via min(100vw, 100vh*16/9).)
 
+import { ui as realUi } from './ui/say.js';
 import { createStubs } from './engine/stubs.js';
+import { setQtePaused } from './engine/qte.js';
 import { createSceneManager, SCENE_ORDER, MAIN_FIGHTS } from './engine/sceneManager.js';
 
-const STAGE_WIDTH = 1280;
-const STAGE_HEIGHT = 720;
+function setupPauseMenu(manager) {
+  const overlay = document.getElementById('pause-overlay');
+  const sceneLabel = document.getElementById('pause-scene-label');
+  const resumeBtn = document.getElementById('pause-resume-btn');
+  const restartBtn = document.getElementById('pause-restart-btn');
+  if (!overlay) return { close: () => {} };
 
-function fitStageToWindow() {
-  const stage = document.getElementById('stage');
-  if (!stage) return;
+  let isOpen = false;
 
-  const scaleX = window.innerWidth / STAGE_WIDTH;
-  const scaleY = window.innerHeight / STAGE_HEIGHT;
-  const scale = Math.min(scaleX, scaleY);
+  const open = () => {
+    if (isOpen) return;
+    isOpen = true;
+    setQtePaused(true);
+    const state = manager.getState();
+    if (sceneLabel) {
+      sceneLabel.textContent = `${state.sceneId} · ${String(state.index + 1).padStart(2, '0')} / ${state.total}`;
+    }
+    overlay.classList.add('is-open');
+    resumeBtn?.focus();
+  };
 
-  stage.style.transform = `scale(${scale})`;
+  const close = () => {
+    if (!isOpen) return;
+    isOpen = false;
+    overlay.classList.remove('is-open');
+    setQtePaused(false);
+  };
+
+  resumeBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    close();
+  });
+
+  restartBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    close();
+    manager.restartCurrent();
+  });
+
+  // Capture phase so Esc / Enter / Space inside Pause don't leak into QTE or ui.say.
+  window.addEventListener('keydown', (event) => {
+    if (event.repeat) return;
+
+    if (event.key === 'Escape' || event.code === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (isOpen) {
+        close();
+      } else {
+        open();
+      }
+      return;
+    }
+
+    if (isOpen && (event.code === 'Space' || event.key === ' ')) {
+      event.stopPropagation();
+    }
+    if (isOpen && event.key === 'Enter') {
+      const target = event.target;
+      if (target !== resumeBtn && target !== restartBtn) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }
+  }, true);
+
+  return { close, isOpen: () => isOpen };
 }
 
-function buildSceneDevBar(manager) {
+function buildSceneDevBar(manager, pauseMenu) {
   const bar = document.getElementById('scene-dev-bar');
   const toggleBtn = document.getElementById('dev-toggle-btn');
   if (!bar) return;
@@ -40,6 +101,7 @@ function buildSceneDevBar(manager) {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      pauseMenu.close();
       onClick();
     });
     return btn;
@@ -75,6 +137,7 @@ function buildSceneDevBar(manager) {
     chip.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      pauseMenu.close();
       manager.jumpTo(sceneId);
       bar.classList.remove('is-open');
     });
@@ -124,28 +187,28 @@ function buildSceneDevBar(manager) {
 }
 
 function init() {
-  fitStageToWindow();
-  window.addEventListener('resize', fitStageToWindow);
-
-  // Prevent Space from scrolling the viewport even between QTE prompts.
+  // Prevent Space from scrolling the page while still allowing focused buttons to activate.
   window.addEventListener('keydown', (event) => {
     if (event.code === 'Space' || event.key === ' ') {
       const target = event.target;
-      const isEditable = target && (
+      const isInteractive = target && (
         target.tagName === 'INPUT' ||
         target.tagName === 'TEXTAREA' ||
+        target.tagName === 'BUTTON' ||
         target.isContentEditable
       );
-      if (!isEditable) {
+      if (!isInteractive) {
         event.preventDefault();
       }
     }
   });
 
-  const { fx, ui, audio } = createStubs();
-  const manager = createSceneManager({ fx, ui, audio });
+  // Wire Person C's real UI while keeping fx and audio stubs intact.
+  const { fx, audio } = createStubs();
+  const manager = createSceneManager({ fx, ui: realUi, audio });
 
-  buildSceneDevBar(manager);
+  const pauseMenu = setupPauseMenu(manager);
+  buildSceneDevBar(manager, pauseMenu);
 
   // Optional ?scene=<id> query param for quick reloads during testing.
   const params = new URLSearchParams(window.location.search);
@@ -157,4 +220,3 @@ function init() {
 }
 
 init();
-

@@ -1,8 +1,9 @@
 // Person B — Scene Manager
 // Runs the exact 14 scene IDs from RULES.md in order, handles cracks, retries,
-// and falls back to testScene.js when a real scene file isn't connected yet.
+// forwards ui.say(lines, options) cleanly to Person C's UI, and falls back to
+// testScene.js when a real scene file isn't connected yet.
 
-import { qte as rawQte, cancelActiveQte } from './qte.js';
+import { qte as rawQte, cancelActiveQte, setQtePaused } from './qte.js';
 import testScene from './testScene.js';
 
 export const SCENE_ORDER = [
@@ -73,12 +74,50 @@ function updateBackdropHeader(sceneId, index, isFallback) {
     tag.classList.toggle('is-main-fight', isMain);
     if (isFallback) {
       tag.textContent = isMain
-        ? 'MAIN FIGHT · FALLBACK TEST SCENE (2 MISSES = RETRY)'
-        : 'FALLBACK TEST SCENE (MISSES REPEAT PROMPT)';
+        ? 'MAIN FIGHT · FALLBACK BOSS-RHYTHM TEST (2 MISSES = RETRY)'
+        : 'FALLBACK BOSS-RHYTHM TEST (MISSES REPEAT PROMPT)';
     } else {
       tag.textContent = isMain ? 'MAIN FIGHT' : '';
     }
   }
+}
+
+function clearExternalSceneDom() {
+  // Person C's title.js and ui/say.js append .title and .say to document.body.
+  // Also clean up any fallback placeholder elements when jumping or restarting scenes.
+  document.querySelectorAll('.say, .title, .test-scene-surface, .placeholder-corner-tag').forEach((node) => {
+    if (window.gsap) {
+      window.gsap.killTweensOf(node);
+    }
+    node.remove();
+  });
+}
+
+function fadeOutAndRemoveTitle(titleEl) {
+  if (!titleEl || !titleEl.isConnected) return Promise.resolve();
+  // Keep title above #layer-ui / #layer-qte / .say while fading out over blank #0A0907 #stage.
+  titleEl.style.zIndex = '90';
+  titleEl.style.pointerEvents = 'none';
+
+  return new Promise((resolve) => {
+    const finish = () => {
+      titleEl.remove();
+      resolve();
+    };
+
+    if (window.gsap) {
+      window.gsap.to(titleEl, {
+        opacity: 0,
+        duration: 0.2,
+        ease: 'power2.out',
+        onComplete: finish,
+      });
+    } else {
+      titleEl.style.transition = 'opacity 200ms ease-out';
+      titleEl.style.opacity = '0';
+      window.setTimeout(finish, 210);
+    }
+  });
 }
 
 async function resolveSceneFunction(sceneId) {
@@ -88,7 +127,7 @@ async function resolveSceneFunction(sceneId) {
       return { fn: mod.default, isFallback: false };
     }
   } catch {
-    // Expected on Day 1 before Person C pushes js/scenes/<id>.js
+    // Expected for scenes Person C hasn't pushed yet.
   }
   return { fn: testScene, isFallback: true };
 }
@@ -99,7 +138,12 @@ export function createSceneManager({ fx, ui, audio }) {
   let isFallback = true;
   let runToken = 0;
   let overlayCleanup = null;
+  let titleClickCleanup = null;
   const listeners = new Set();
+
+  const setSceneState = (state) => {
+    document.body.dataset.sceneState = state;
+  };
 
   const emitState = () => {
     const state = {
@@ -200,18 +244,63 @@ export function createSceneManager({ fx, ui, audio }) {
     });
   };
 
+  const detachTitleInterceptor = () => {
+    if (typeof titleClickCleanup === 'function') {
+      titleClickCleanup();
+      titleClickCleanup = null;
+    }
+  };
+
   const abortCurrentRun = () => {
     runToken += 1;
+    detachTitleInterceptor();
+    setQtePaused(false);
     cancelActiveQte();
     const qteRoot = document.getElementById('layer-qte');
     if (qteRoot) {
       qteRoot.innerHTML = '';
     }
-    if (typeof ui.clear === 'function') {
+    if (typeof ui?.clear === 'function') {
       ui.clear();
     }
+    clearExternalSceneDom();
     clearOverlay();
     return runToken;
+  };
+
+  const attachTitleEnterInterceptor = (token, runTargetScene) => {
+    detachTitleInterceptor();
+
+    const onTitleEnter = (event) => {
+      const btn = event.target?.closest?.('body > .title button');
+      if (!btn) return;
+
+      // Intercept in capture phase so title.js's 1.6s remove timer never exposes #stage underneath.
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+
+      if (btn.disabled || token !== runToken) return;
+      btn.disabled = true;
+
+      // Keep #stage completely blank (#0A0907) while title fades out and is removed FIRST.
+      setSceneState('loading');
+      detachTitleInterceptor();
+
+      const titleBox = btn.closest('.title');
+      const nextIndex = currentIndex + 1; // Follows RULES.md order: title -> prologue -> directive
+
+      void fadeOutAndRemoveTitle(titleBox).then(() => {
+        // Only start the next scene AFTER the fade completes and outside the click event turn.
+        if (token !== runToken) return;
+        void runTargetScene(nextIndex);
+      });
+    };
+
+    window.addEventListener('click', onTitleEnter, true);
+    titleClickCleanup = () => {
+      window.removeEventListener('click', onTitleEnter, true);
+    };
   };
 
   const runScene = async (index) => {
@@ -219,6 +308,9 @@ export function createSceneManager({ fx, ui, audio }) {
     currentIndex = ((index % SCENE_ORDER.length) + SCENE_ORDER.length) % SCENE_ORDER.length;
     const sceneId = SCENE_ORDER[currentIndex];
     const isMainFight = MAIN_FIGHTS.has(sceneId);
+
+    // Keep #stage completely blank (#0A0907) and all non-UI layers hidden while loading.
+    setSceneState('loading');
 
     // Cracks always reset between scenes.
     cracks = 0;
@@ -228,7 +320,12 @@ export function createSceneManager({ fx, ui, audio }) {
     if (token !== runToken) return;
 
     isFallback = loaded.isFallback;
-    updateBackdropHeader(sceneId, currentIndex, isFallback);
+    document.body.dataset.sceneId = sceneId;
+
+    // Only populate backdrop/debug chrome when not on the title screen.
+    if (sceneId !== 'title') {
+      updateBackdropHeader(sceneId, currentIndex, isFallback);
+    }
     emitState();
 
     console.log(
@@ -246,6 +343,9 @@ export function createSceneManager({ fx, ui, audio }) {
     const guardedFx = {
       async play(name, options) {
         ensureAlive();
+        if (sceneId !== 'title') {
+          setSceneState('active');
+        }
         const res = await fx.play(name, options);
         ensureAlive();
         return res;
@@ -253,11 +353,10 @@ export function createSceneManager({ fx, ui, audio }) {
     };
 
     const guardedUi = {
-      async say(lines) {
+      // Return the exact Promise from Person C's ui.say without wrapping/resolving early.
+      say(lines, options) {
         ensureAlive();
-        const res = await ui.say(lines);
-        ensureAlive();
-        return res;
+        return ui.say(lines, options);
       },
     };
 
@@ -273,6 +372,9 @@ export function createSceneManager({ fx, ui, audio }) {
     const managedQte = async (options) => {
       while (true) {
         ensureAlive();
+        if (sceneId !== 'title') {
+          setSceneState('active');
+        }
         const passed = await rawQte(options);
         ensureAlive();
 
@@ -301,18 +403,33 @@ export function createSceneManager({ fx, ui, audio }) {
           void runScene(currentIndex);
           throw new SceneAbortError();
         }
-
-        // Repeat prompt on miss (1st miss in main fights, any miss in non-main scenes).
       }
     };
 
+    if (sceneId === 'title') {
+      setSceneState('title');
+      attachTitleEnterInterceptor(token, runScene);
+    } else if (isFallback) {
+      // Reveal #stage chrome only for fallback test scenes (real scenes own their full viewport UI).
+      setSceneState('active');
+    }
+
+    let scenePromise;
     try {
-      await loaded.fn({
-        fx: guardedFx,
-        qte: managedQte,
-        ui: guardedUi,
-        audio: guardedAudio,
-      });
+      scenePromise = Promise.resolve(
+        loaded.fn({
+          fx: guardedFx,
+          qte: managedQte,
+          ui: guardedUi,
+          audio: guardedAudio,
+        })
+      );
+    } catch (syncError) {
+      scenePromise = Promise.reject(syncError);
+    }
+
+    try {
+      await scenePromise;
       ensureAlive();
     } catch (error) {
       if (error instanceof SceneAbortError) {

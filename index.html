@@ -3,16 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DOOMSDAY — Engine Skeleton</title>
+  <title>DOOMSDAY — Engine</title>
 
-  <!-- Person A & C: link css/fx.css and css/ui.css here when ready -->
+  <!-- Person C UI styles loaded BEFORE Person B's layout styles so #stage/body framing always wins -->
+  <link rel="stylesheet" href="css/ui.css" />
+  <!-- Person A: link css/fx.css here when ready -->
 
   <style>
     :root {
       --bg-void: #0A0907;
       --bg-espresso: #14110D;
-      --bg-plate: rgba(16, 13, 10, 0.92);
-      --bg-plate-elevated: rgba(24, 19, 14, 0.96);
+      --bg-plate: rgba(16, 13, 10, 0.94);
+      --bg-plate-elevated: rgba(22, 18, 13, 0.96);
 
       --bone: #E7DEC8;
       --bone-dim: #B9AC91;
@@ -29,9 +31,6 @@
       --ember: #8E3024;
       --ember-bright: #BA4A3A;
 
-      --stage-w: 1280px;
-      --stage-h: 720px;
-
       --font-display: Georgia, "Times New Roman", serif;
       --font-ui: "Segoe UI", system-ui, -apple-system, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -43,11 +42,12 @@
     }
 
     html, body {
-      margin: 0;
-      padding: 0;
       width: 100%;
       height: 100%;
+      margin: 0;
+      padding: 0;
       overflow: hidden;
+      display: block;
       background-color: var(--bg-void);
       color: var(--bone);
       font-family: var(--font-ui);
@@ -55,74 +55,128 @@
       -webkit-user-select: none;
     }
 
-    /* Full-window dark letterbox frame */
+    /* Full-viewport container (no letterboxing edges) */
     #viewport {
       position: fixed;
       inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      display: block;
       background: var(--bg-void);
+      border: none;
+      outline: none;
       overflow: hidden;
     }
 
-    /* Fixed 16:9 stage scaled cleanly by js/main.js */
+    /* Seamless borderless full-viewport stage.
+       transform: translateZ(0) contains any position: fixed child (e.g. ui.say inside #layer-ui). */
     #stage {
-      position: relative;
-      width: var(--stage-w);
-      height: var(--stage-h);
-      flex: 0 0 auto;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+      border: none;
+      outline: none;
+      box-shadow: none;
       overflow: hidden;
+      transform: translateZ(0);
       background:
-        radial-gradient(ellipse 72% 62% at 50% 42%, rgba(92, 61, 28, 0.24) 0%, rgba(20, 17, 13, 0.94) 58%, #0A0907 100%);
-      border: 1px solid rgba(166, 124, 70, 0.28);
-      box-shadow: 0 0 90px rgba(0, 0, 0, 0.92);
-      transform-origin: center center;
+        radial-gradient(ellipse 85% 78% at 50% 48%, rgba(76, 52, 24, 0.26) 0%, rgba(20, 17, 13, 0.94) 62%, #0A0907 100%);
     }
 
-    /* Subtle architectural inner hairline frame */
-    #stage::before {
-      content: "";
-      position: absolute;
-      inset: 14px;
-      border: 1px solid rgba(166, 124, 70, 0.14);
-      pointer-events: none;
-      z-index: 5;
+    /* Ensure standalone body-mounted .say/.title span the exact same seamless viewport */
+    body > .say,
+    body > .title {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      border: none;
+      outline: none;
+      box-shadow: none;
+      overflow: hidden;
     }
 
-    /* Subtle dark atmospheric film vignette */
-    #stage::after {
-      content: "";
+    /* Keep title screen above #layer-ui (30), #layer-qte (40), #layer-debug (60), and .say (20)
+       until its fade-out finishes and it is removed from the DOM. */
+    body > .title {
+      z-index: 90;
+    }
+
+    /* Keep #stage completely blank (#0A0907) and all non-UI layers hidden while the title screen
+       is active or while a scene module is loading, so zero fight/stub chrome ever flashes. */
+    body[data-scene-state="title"] #stage,
+    body[data-scene-state="loading"] #stage {
+      background: #0A0907;
+    }
+
+    body[data-scene-state="title"] #layer-bg,
+    body[data-scene-state="title"] #layer-fx,
+    body[data-scene-state="title"] #layer-mask,
+    body[data-scene-state="title"] #layer-qte,
+    body[data-scene-state="title"] #layer-debug,
+    body[data-scene-state="loading"] #layer-bg,
+    body[data-scene-state="loading"] #layer-fx,
+    body[data-scene-state="loading"] #layer-mask,
+    body[data-scene-state="loading"] #layer-qte,
+    body[data-scene-state="loading"] #layer-debug {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    /* Full-bleed overlapping layer stack inside #stage */
+    .stage-layer,
+    #layer-bg,
+    #layer-fx,
+    #layer-mask,
+    #layer-ui,
+    #layer-qte,
+    #layer-debug {
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle at center, transparent 52%, rgba(10, 9, 7, 0.65) 100%);
-      pointer-events: none;
-      z-index: 4;
-    }
-
-    /* Layer stack inside #stage */
-    .stage-layer {
-      position: absolute;
-      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      border: none;
+      outline: none;
+      box-shadow: none;
       pointer-events: none;
     }
 
-    #layer-fx { z-index: 10; }
-    #layer-backdrop {
-      z-index: 2;
+    #layer-bg {
+      z-index: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      padding-top: 64px;
       text-align: center;
     }
-    #layer-crack { z-index: 25; }
+    #layer-fx { z-index: 10; }
+    #layer-mask { z-index: 20; }
     #layer-ui { z-index: 30; }
-    #layer-qte { z-index: 40; }
-    #layer-overlay { z-index: 50; }
+    #layer-qte { z-index: 40; pointer-events: none; }
     #layer-debug { z-index: 60; }
-    #layer-scenedev { z-index: 70; }
+
+    .placeholder-corner-tag {
+      position: absolute;
+      left: 26px;
+      bottom: 24px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--bone-muted);
+      pointer-events: none;
+      z-index: 65;
+    }
 
     /* Minimal atmospheric scene header (no RPG HUD / no HP bars) */
     .stage-scene-meta {
@@ -130,6 +184,7 @@
       flex-direction: column;
       align-items: center;
       gap: 6px;
+      padding-top: 64px;
       opacity: 0.92;
     }
 
@@ -152,10 +207,7 @@
     }
 
     .stage-scene-rule {
-      width: 120px;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, var(--bronze), transparent);
-      margin-top: 4px;
+      display: none;
     }
 
     .stage-scene-tag {
@@ -171,7 +223,7 @@
       color: var(--ember-bright);
     }
 
-    /* Crack indicator (diegetic iron-mask fractures + corner seal) */
+    /* Mask crack indicator (diegetic iron-mask fractures + corner seal) */
     #crack-overlay {
       position: absolute;
       inset: 0;
@@ -256,63 +308,13 @@
       border-color: var(--ember-bright);
     }
 
-    /* Stub dialogue overlay (ui.say) */
-    .stub-say-wrap {
-      position: absolute;
-      left: 50%;
-      bottom: 64px;
-      transform: translateX(-50%);
-      width: 780px;
-      max-width: calc(100% - 120px);
-      background: var(--bg-plate);
-      border: 1px solid var(--bronze-dim);
-      border-top: 2px solid var(--bronze);
-      padding: 20px 26px 18px;
-      pointer-events: auto;
-      cursor: pointer;
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
-    }
-
-    .stub-say-speaker {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.26em;
-      text-transform: uppercase;
-      color: var(--bronze-bright);
-      margin-bottom: 8px;
-    }
-
-    .stub-say-text {
-      font-family: var(--font-display);
-      font-size: 20px;
-      line-height: 1.5;
-      color: var(--bone);
-      margin: 0;
-    }
-
-    .stub-say-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 14px;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--bone-muted);
-    }
-
-    .stub-say-hint {
-      color: var(--emerald-bright);
-    }
-
     /* ============================================================
        QTE Prompt Plate — Detroit: Become Human style, dark bronze
        ============================================================ */
     .qte-anchor {
       position: absolute;
       left: 50%;
-      top: 56%;
+      top: 74%;
       transform: translate(-50%, -50%);
       pointer-events: none;
     }
@@ -322,7 +324,7 @@
       display: flex;
       align-items: center;
       gap: 20px;
-      min-width: 300px;
+      min-width: 310px;
       padding: 16px 24px 18px 18px;
       background: var(--bg-plate-elevated);
       border: 1px solid var(--bronze);
@@ -331,6 +333,24 @@
         inset 0 0 0 1px rgba(231, 222, 200, 0.06);
       pointer-events: auto;
       overflow: hidden;
+      will-change: transform, opacity;
+    }
+
+    /* Resolve feedback flash layer inside the plate */
+    .qte-flash {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .qte-plate.is-success .qte-flash {
+      background: rgba(69, 128, 98, 0.42);
+    }
+
+    .qte-plate.is-fail .qte-flash {
+      background: rgba(186, 74, 58, 0.46);
     }
 
     /* Corner bracket notches */
@@ -344,6 +364,7 @@
       border-style: solid;
       pointer-events: none;
       opacity: 0.72;
+      z-index: 6;
     }
 
     .qte-plate::before {
@@ -361,15 +382,25 @@
     .qte-plate.is-success {
       border-color: var(--emerald-bright);
       background: rgba(24, 48, 36, 0.96);
+      box-shadow:
+        0 0 28px rgba(69, 128, 98, 0.35),
+        0 20px 52px rgba(0, 0, 0, 0.82);
     }
 
     .qte-plate.is-fail {
       border-color: var(--ember-bright);
       background: rgba(54, 21, 17, 0.96);
+      box-shadow:
+        0 0 28px rgba(186, 74, 58, 0.35),
+        0 20px 52px rgba(0, 0, 0, 0.82);
     }
 
     .qte-plate.is-holding {
       border-color: var(--emerald-bright);
+    }
+
+    .qte-plate.is-drifting {
+      border-color: var(--ember-bright);
     }
 
     /* Left key button + SVG timer ring */
@@ -381,6 +412,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      z-index: 2;
     }
 
     .qte-ring-svg {
@@ -440,6 +472,7 @@
       letter-spacing: 0.06em;
       cursor: pointer;
       outline: none;
+      touch-action: none;
       transition: background-color 100ms ease, border-color 100ms ease, transform 80ms ease;
     }
 
@@ -455,17 +488,19 @@
 
     .qte-key-btn:active,
     .qte-plate.is-pressed .qte-key-btn {
-      transform: scale(0.92);
+      transform: scale(0.9);
       border-color: var(--emerald-bright);
       background: var(--emerald-deep);
     }
 
     /* Right metadata column */
     .qte-info {
+      position: relative;
+      z-index: 2;
       display: flex;
       flex-direction: column;
       gap: 6px;
-      min-width: 170px;
+      min-width: 180px;
     }
 
     .qte-type-row {
@@ -486,6 +521,10 @@
 
     .qte-plate.is-untimed .qte-mode-tag {
       color: var(--emerald-bright);
+    }
+
+    .qte-plate.is-paused .qte-mode-tag {
+      color: var(--bronze-bright);
     }
 
     .qte-label {
@@ -524,6 +563,21 @@
       border-color: var(--bone);
     }
 
+    /* Heavy sharp notches for untimed prompts (e.g. Loki's 6 SPACE presses) */
+    .qte-plate.is-untimed .qte-pip {
+      width: 18px;
+      height: 12px;
+      border: 1px solid var(--bronze);
+      background: rgba(166, 124, 70, 0.06);
+      position: relative;
+    }
+
+    .qte-plate.is-untimed .qte-pip.is-done {
+      background: var(--emerald-bright);
+      border-color: var(--bone);
+      box-shadow: inset 0 0 0 1px rgba(10, 9, 7, 0.5);
+    }
+
     .qte-progress-track {
       flex: 1;
       height: 6px;
@@ -554,6 +608,7 @@
       bottom: 0;
       height: 3px;
       background: rgba(166, 124, 70, 0.16);
+      z-index: 3;
     }
 
     .qte-bar-fill {
@@ -567,16 +622,77 @@
       background: var(--ember-bright);
     }
 
-    /* Failure & Completion full-stage overlays */
-    .stage-overlay {
+    /* Subtle stub debug banners */
+    .debug-banners {
       position: absolute;
+      left: 26px;
+      bottom: 54px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 440px;
+      pointer-events: none;
+    }
+
+    .debug-banner {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 6px 10px;
+      background: rgba(12, 10, 8, 0.8);
+      border-left: 2px solid var(--bronze);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--bone-dim);
+    }
+
+    .debug-banner.is-fx { border-left-color: var(--emerald-bright); }
+    .debug-banner.is-ui { border-left-color: var(--bronze-bright); }
+    .debug-banner.is-audio { border-left-color: var(--bone-dim); }
+    .debug-banner.is-crack { border-left-color: var(--ember-bright); color: var(--bone); }
+
+    .debug-banner-tag {
+      font-size: 9px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--bronze-bright);
+      flex: 0 0 auto;
+    }
+
+    .debug-banner.is-fx .debug-banner-tag { color: var(--emerald-bright); }
+    .debug-banner.is-crack .debug-banner-tag { color: var(--ember-bright); }
+
+    .stage-footer-note {
+      position: absolute;
+      right: 30px;
+      bottom: 24px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--bone-muted);
+      opacity: 0.72;
+      pointer-events: none;
+    }
+
+    /* Viewport-level overlays (sit above Person C's z-index:20 .say/.title) */
+    #layer-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      pointer-events: none;
+    }
+
+    .stage-overlay {
+      position: fixed;
       inset: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 20px;
-      background: rgba(10, 9, 7, 0.88);
+      background: rgba(10, 9, 7, 0.92);
       pointer-events: auto;
       text-align: center;
     }
@@ -617,68 +733,88 @@
       transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
     }
 
-    .iron-btn:hover {
+    .iron-btn:hover,
+    .iron-btn:focus-visible {
+      outline: none;
       border-color: var(--bone);
       background: var(--emerald-deep);
       color: var(--bone);
     }
 
-    /* Subtle stub debug banners */
-    .debug-banners {
-      position: absolute;
-      left: 26px;
-      bottom: 24px;
+    /* Esc Pause Menu overlay */
+    #pause-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 9, 7, 0.9);
+      pointer-events: auto;
+    }
+
+    #pause-overlay.is-open {
+      display: flex;
+    }
+
+    .pause-panel {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      max-width: 440px;
-      pointer-events: none;
+      align-items: center;
+      gap: 20px;
+      min-width: 360px;
+      padding: 36px 44px;
+      background: var(--bg-void);
+      border: 1px solid var(--bronze);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.92);
+      text-align: center;
     }
 
-    .debug-banner {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      padding: 6px 10px;
-      background: rgba(12, 10, 8, 0.8);
-      border-left: 2px solid var(--bronze);
+    .pause-eyebrow {
       font-family: var(--font-mono);
-      font-size: 11px;
-      line-height: 1.35;
-      color: var(--bone-dim);
-    }
-
-    .debug-banner.is-fx { border-left-color: var(--emerald-bright); }
-    .debug-banner.is-ui { border-left-color: var(--bronze-bright); }
-    .debug-banner.is-audio { border-left-color: var(--bone-dim); }
-    .debug-banner.is-crack { border-left-color: var(--ember-bright); color: var(--bone); }
-
-    .debug-banner-tag {
-      font-size: 9px;
-      letter-spacing: 0.18em;
+      font-size: 10px;
+      letter-spacing: 0.28em;
       text-transform: uppercase;
       color: var(--bronze-bright);
-      flex: 0 0 auto;
     }
 
-    .debug-banner.is-fx .debug-banner-tag { color: var(--emerald-bright); }
-    .debug-banner.is-crack .debug-banner-tag { color: var(--ember-bright); }
+    .pause-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 400;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--bone);
+    }
+
+    .pause-actions {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .pause-actions .iron-btn {
+      width: 100%;
+    }
 
     /* Minimal corner hint for backtick shortcut bar */
     .dev-toggle-hint {
-      position: absolute;
-      top: 26px;
-      left: 30px;
+      position: fixed;
+      top: 16px;
+      left: 18px;
+      z-index: 170;
       padding: 6px 10px;
-      border: 1px solid rgba(166, 124, 70, 0.25);
-      background: rgba(12, 10, 8, 0.72);
+      border: 1px solid rgba(166, 124, 70, 0.28);
+      background: rgba(10, 9, 7, 0.78);
       color: var(--bone-muted);
       font-family: var(--font-mono);
       font-size: 10px;
       letter-spacing: 0.16em;
       text-transform: uppercase;
       cursor: pointer;
-      pointer-events: auto;
     }
 
     .dev-toggle-hint:hover {
@@ -688,17 +824,17 @@
 
     /* Toggleable scene-select shortcut bar (press backtick `) */
     .scene-dev-bar {
-      position: absolute;
+      position: fixed;
       top: 0;
       left: 0;
       right: 0;
+      z-index: 220;
       display: none;
       flex-direction: column;
       gap: 8px;
       padding: 12px 18px;
       background: rgba(10, 9, 7, 0.96);
       border-bottom: 1px solid var(--bronze);
-      pointer-events: auto;
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
     }
 
@@ -784,37 +920,23 @@
       color: var(--bronze);
       flex: 0 0 auto;
     }
-
-    /* Small key glyph indicator at bottom right */
-    .stage-footer-note {
-      position: absolute;
-      right: 30px;
-      bottom: 24px;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--bone-muted);
-      opacity: 0.72;
-      pointer-events: none;
-    }
   </style>
 </head>
-<body>
+<body data-scene-state="loading">
   <div id="viewport">
     <main id="stage" aria-label="DOOMSDAY Game Stage">
-      <div id="layer-backdrop" class="stage-layer">
+      <div id="layer-bg" class="stage-layer">
         <div class="stage-scene-meta">
-          <div id="scene-eyebrow" class="stage-scene-eyebrow">ACT I · 01 / 14</div>
+          <div id="scene-eyebrow" class="stage-scene-eyebrow">CHRONICLE · 01 / 14</div>
           <h1 id="scene-title" class="stage-scene-title">title</h1>
           <div class="stage-scene-rule"></div>
-          <div id="scene-tag" class="stage-scene-tag">FALLBACK TEST SCENE</div>
+          <div id="scene-tag" class="stage-scene-tag"></div>
         </div>
       </div>
 
       <div id="layer-fx" class="stage-layer"></div>
 
-      <div id="layer-crack" class="stage-layer">
+      <div id="layer-mask" class="stage-layer">
         <div id="crack-flash"></div>
         <div id="crack-overlay" aria-hidden="true">
           <svg class="crack-svg" viewBox="0 0 1280 720" preserveAspectRatio="none">
@@ -835,18 +957,29 @@
 
       <div id="layer-ui" class="stage-layer"></div>
       <div id="layer-qte" class="stage-layer"></div>
-      <div id="layer-overlay" class="stage-layer"></div>
 
       <div id="layer-debug" class="stage-layer">
         <div id="debug-banners" class="debug-banners"></div>
-        <div class="stage-footer-note">Press ` for scenes · Space/Click QTE</div>
-      </div>
-
-      <div id="layer-scenedev" class="stage-layer">
-        <button id="dev-toggle-btn" class="dev-toggle-hint" type="button" title="Toggle scene selector (`)">` SCENES</button>
-        <nav id="scene-dev-bar" class="scene-dev-bar" aria-label="Scene Selector"></nav>
+        <div class="stage-footer-note">` Scenes · Esc Pause · Space/Click QTE</div>
       </div>
     </main>
+
+    <!-- Kept outside #stage so they float cleanly above Person C's z-index:20 .say/.title -->
+    <div id="layer-overlay"></div>
+
+    <div id="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="pause-panel">
+        <div id="pause-scene-label" class="pause-eyebrow">PAUSED</div>
+        <h2 id="pause-title" class="pause-title">PAUSED</h2>
+        <div class="pause-actions">
+          <button id="pause-resume-btn" type="button" class="iron-btn">[ RESUME ]</button>
+          <button id="pause-restart-btn" type="button" class="iron-btn">[ RESTART SCENE ]</button>
+        </div>
+      </div>
+    </div>
+
+    <button id="dev-toggle-btn" class="dev-toggle-hint" type="button" title="Toggle scene selector (`)">` SCENES</button>
+    <nav id="scene-dev-bar" class="scene-dev-bar" aria-label="Scene Selector"></nav>
   </div>
 
   <!-- GSAP via CDN -->
@@ -855,4 +988,3 @@
   <script type="module" src="./js/main.js"></script>
 </body>
 </html>
-
