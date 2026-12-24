@@ -35,3 +35,11 @@
 @keyframes title-swell { to { transform: scale(1.6); filter: blur(6px); text-shadow: 0 0 2rem #4f9a68; opacity: 0; } }
 @keyframes title-out { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .title.leaving h1 { animation: none; } }
+
+/* red creeping over the green, set by ui.say(lines, { redTo }) */
+.say::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 70%, #5c0f0f, #1a0303 70%);
+  opacity: var(--red, 0); transition: opacity 4s linear;
+}
+.say-line { position: relative; }

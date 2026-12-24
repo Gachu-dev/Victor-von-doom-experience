@@ -1,5 +1,5 @@
 // ui.say(lines): one line at a time. Click, Enter or Space to advance.
-export function say(lines) {
+export function say(lines, { redTo = 0 } = {}) {
   return new Promise((resolve) => {
     if (!lines.length) return resolve();
     const box = document.createElement('div');
@@ -15,6 +15,7 @@ export function say(lines) {
       line.classList.remove('in');
       void line.offsetWidth; // restart the fade
       line.classList.add('in');
+      box.style.setProperty('--red', (redTo * (i + 1)) / lines.length);
     }
     function next() {
       if (performance.now() - last < 300) return; // stops accidental skips

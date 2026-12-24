@@ -13,9 +13,11 @@
     import { ui } from './js/ui/say.js';
     import prologue from './js/scenes/prologue.js';
     import title from './js/scenes/title.js';
+    import directive from './js/scenes/directive.js';
     await title();
     await prologue({ ui });
-    document.querySelector('#status').textContent = 'Prologue finished. Refresh to replay.';
+    await directive({ ui });
+    document.querySelector('#status').textContent = 'Directive finished. Refresh to replay.';
   </script>
 </body>
 </html>
