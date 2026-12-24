@@ -1,0 +1,13 @@
+.say {
+  position: fixed; inset: 0; z-index: 20; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3rem;
+  padding: 2rem; box-sizing: border-box; text-align: center;
+  background: radial-gradient(ellipse at 50% 70%, #123322, #040a06 70%);
+}
+.say-line {
+  max-width: 34ch; margin: 0; color: #cfe3c8;
+  font: 1.9rem/1.6 "IM Fell English", Georgia, serif;
+}
+.say-line.in { animation: say-in 0.9s ease both; }
+@keyframes say-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .say-line.in { animation: none; } }

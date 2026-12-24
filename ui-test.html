@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UI test</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English&display=swap">
+  <link rel="stylesheet" href="css/ui.css">
+</head>
+<body style="background:#000;color:#cfe3c8;font-family:Georgia,serif">
+  <p id="status">Playing prologue</p>
+  <script type="module">
+    import { ui } from './js/ui/say.js';
+    import prologue from './js/scenes/prologue.js';
+    await prologue({ ui });
+    document.querySelector('#status').textContent = 'Prologue finished. Refresh to replay.';
+  </script>
+</body>
+</html>
