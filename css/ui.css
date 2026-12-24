@@ -11,3 +11,27 @@
 .say-line.in { animation: say-in 0.9s ease both; }
 @keyframes say-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .say-line.in { animation: none; } }
+
+.title {
+  position: fixed; inset: 0; z-index: 20;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3rem; text-align: center;
+  padding: 1rem; box-sizing: border-box;
+  background: radial-gradient(ellipse at 50% 50%, #0a1c12, #020503 45%, #000 75%);
+}
+.title h1 {
+  margin: 0; color: #cfe3c8; font: 400 clamp(2rem, 9vw, 6rem) "IM Fell English", Georgia, serif;
+  letter-spacing: 0.35em; padding-left: 0.35em;
+}
+.title button {
+  background: none; color: #cfe3c8; border: 1px solid #6f9674; cursor: pointer;
+  padding: 0.7rem 2.8rem; font: 1.1rem Georgia, serif; letter-spacing: 0.3em;
+}
+.title button:hover, .title button:focus-visible { background: #123322; }
+
+/* ENTER transition: the title swells and the screen sinks to black */
+.title.leaving { pointer-events: none; animation: title-out 1.6s ease-in forwards; }
+.title.leaving h1 { animation: title-swell 1.6s ease-in forwards; }
+.title.leaving button { opacity: 0; transition: opacity 0.3s; }
+@keyframes title-swell { to { transform: scale(1.6); filter: blur(6px); text-shadow: 0 0 2rem #4f9a68; opacity: 0; } }
+@keyframes title-out { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .title.leaving h1 { animation: none; } }

@@ -8,10 +8,12 @@
   <link rel="stylesheet" href="css/ui.css">
 </head>
 <body style="background:#000;color:#cfe3c8;font-family:Georgia,serif">
-  <p id="status">Playing prologue</p>
+  <p id="status"></p>
   <script type="module">
     import { ui } from './js/ui/say.js';
     import prologue from './js/scenes/prologue.js';
+    import title from './js/scenes/title.js';
+    await title();
     await prologue({ ui });
     document.querySelector('#status').textContent = 'Prologue finished. Refresh to replay.';
   </script>
