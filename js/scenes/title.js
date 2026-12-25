@@ -4,7 +4,7 @@ export default function title() {
     const box = document.createElement('div');
     box.className = 'title';
     box.innerHTML = '<h1>DOOMSDAY</h1><button type="button">ENTER</button>';
-    document.body.append(box);
+    (document.getElementById('layer-ui') || document.body).append(box);
     const button = box.querySelector('button');
     button.addEventListener('click', () => {
       box.classList.add('leaving');

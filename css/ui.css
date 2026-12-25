@@ -43,3 +43,11 @@
   opacity: var(--red, 0); transition: opacity 4s linear;
 }
 .say-line { position: relative; }
+
+/* inside the engine's 16:9 stage */
+.say, .title { pointer-events: auto; }
+#layer-ui .title h1 { font-size: 96px; }
+
+/* ending only: white and gold */
+.say.gold { background: radial-gradient(ellipse at 50% 40%, #fffdf5, #e9d9a8 80%); }
+.say.gold .say-line { color: #6b4e0f; }

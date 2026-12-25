@@ -7,17 +7,45 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English&display=swap">
   <link rel="stylesheet" href="css/ui.css">
 </head>
-<body style="background:#000;color:#cfe3c8;font-family:Georgia,serif">
-  <p id="status"></p>
+<body style="background:#000;color:#cfe3c8;font:1.6rem Georgia,serif;text-align:center">
+  <p id="status" style="margin-top:40vh"></p>
   <script type="module">
+    // Add #wanda to the address to jump straight to the fight.
     import { ui } from './js/ui/say.js';
-    import prologue from './js/scenes/prologue.js';
     import title from './js/scenes/title.js';
+    import prologue from './js/scenes/prologue.js';
     import directive from './js/scenes/directive.js';
-    await title();
-    await prologue({ ui });
-    await directive({ ui });
-    document.querySelector('#status').textContent = 'Directive finished. Refresh to replay.';
+    import fightWanda from './js/scenes/fightWanda.js';
+
+    const status = document.querySelector('#status');
+
+    // TEMPORARY stand-ins until B and A push the real ones
+    const fx = { play: async (name) => console.log('fx:', name) };
+    const qte = ({ key, count = 1, timeMs }) => new Promise((resolve) => {
+      let left = count;
+      const show = () => { status.textContent = `Press ${key} (or click) × ${left}`; };
+      const done = (ok) => {
+        clearTimeout(timer);
+        removeEventListener('keydown', onKey);
+        removeEventListener('click', hit);
+        status.textContent = ok ? 'Hit' : 'Missed';
+        setTimeout(() => resolve(ok), 600);
+      };
+      const hit = () => { if (--left === 0) done(true); else show(); };
+      const onKey = (e) => { if (!e.repeat && e.code === 'Key' + key) hit(); };
+      const timer = timeMs && setTimeout(() => done(false), timeMs);
+      addEventListener('keydown', onKey);
+      addEventListener('click', hit);
+      show();
+    });
+
+    if (location.hash !== '#wanda') {
+      await title();
+      await prologue({ ui });
+      await directive({ ui });
+    }
+    const won = await fightWanda({ fx, qte, ui });
+    status.textContent = won ? 'Wanda sealed. Refresh to replay.' : 'You missed a prompt. Refresh to retry.';
   </script>
 </body>
 </html>
