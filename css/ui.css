@@ -4,6 +4,13 @@
   padding: 2rem; box-sizing: border-box; text-align: center;
   background: radial-gradient(ellipse at 50% 70%, #123322, #040a06 70%);
 }
+.say-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+}
 .say-line {
   max-width: 34ch; margin: 0; color: #cfe3c8;
   font: 1.9rem/1.6 "IM Fell English", Georgia, serif;
@@ -11,6 +18,119 @@
 .say-line.in { animation: say-in 0.9s ease both; }
 @keyframes say-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .say-line.in { animation: none; } }
+
+/* Optional header stamp above text (e.g. "THE X-MEN UNIVERSE // FIRST CLASH") */
+.say-header {
+  position: relative;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #c69a5e;
+  opacity: 0.92;
+}
+
+/* Optional speaker name label with subtle color accents */
+.say-speaker {
+  position: relative;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: #c69a5e;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid rgba(166, 124, 70, 0.38);
+}
+
+.say-speaker[data-speaker="thor"] {
+  color: #c9a65c;
+  border-bottom-color: rgba(201, 166, 92, 0.45);
+}
+
+.say-speaker[data-speaker="doom"] {
+  color: #74b08e;
+  border-bottom-color: rgba(116, 176, 142, 0.42);
+}
+
+.say-speaker[data-speaker="cyclops"] {
+  color: #c45b52;
+  border-bottom-color: rgba(196, 91, 82, 0.46);
+}
+
+.say-speaker[data-speaker="loki"] {
+  color: #a8c775;
+  border-bottom-color: rgba(168, 199, 117, 0.45);
+}
+
+.say.has-speaker[data-speaker="thor"] .say-line { color: #e8e0c9; }
+.say.has-speaker[data-speaker="doom"] .say-line { color: #d1e2d5; }
+.say.has-speaker[data-speaker="cyclops"] .say-line { color: #ead8d6; }
+.say.has-speaker[data-speaker="loki"] .say-line { color: #e2ebd1; }
+
+/* Chronicle mode — full narrative paragraphs as crisp dark comic captions */
+.say.is-chronicle {
+  background: rgba(10, 9, 7, 0.86);
+  text-align: left;
+  padding: 2.5rem;
+}
+
+.say-chronicle-card {
+  position: relative;
+  width: min(60ch, calc(100vw - 4rem));
+  max-width: 60ch;
+  padding: 1.75rem 2.1rem 1.45rem;
+  background: rgba(12, 10, 8, 0.94);
+  border: none;
+  border-top: 1px solid #a67c46;
+  border-left: 3px solid #a67c46;
+  border-radius: 0px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.9rem;
+}
+
+.say.is-chronicle .say-line {
+  max-width: 60ch;
+  width: 100%;
+  margin: 0;
+  color: #e7dec8;
+  font: 1.25rem/1.75 "IM Fell English", Georgia, serif;
+  text-align: left;
+}
+
+.say.is-chronicle .say-header {
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid rgba(166, 124, 70, 0.25);
+  width: 100%;
+}
+
+.say-cue {
+  align-self: flex-end;
+  margin-top: 0.35rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #9e9176;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.say-cue.is-ready {
+  opacity: 0.78;
+  animation: say-cue-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes say-cue-pulse {
+  0%, 100% { opacity: 0.42; }
+  50% { opacity: 0.9; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .say-cue.is-ready { animation: none; opacity: 0.78; }
+}
 
 .title {
   position: fixed; inset: 0; z-index: 20;
@@ -48,6 +168,129 @@
 .say, .title { pointer-events: auto; }
 #layer-ui .title h1 { font-size: 96px; }
 
-/* ending only: white and gold */
-.say.gold { background: radial-gradient(ellipse at 50% 40%, #fffdf5, #e9d9a8 80%); }
-.say.gold .say-line { color: #6b4e0f; }
+/* ending only: prestige marble/alabaster & antique sovereign gold
+   Single source of truth controlled by epilogue.js (NO slow CSS background transitions,
+   so swaps behind GSAP veils are instant and never bleed through). */
+body[data-scene-id="epilogue"].theme-battleworld #stage,
+body[data-scene-id="epilogue"].theme-battleworld #layer-ui {
+  background-color: #F2ECE0;
+  background-image: radial-gradient(
+    ellipse at 50% 42%,
+    rgba(242, 236, 224, 0.98) 0%,
+    rgba(242, 236, 224, 0.92) 52%,
+    rgba(181, 142, 68, 0.14) 80%,
+    #E6DCC8 100%
+  );
+  transition: none;
+}
+
+/* During Battleworld, individual .say.gold slides only style text/card accents on the single backdrop. */
+body[data-scene-id="epilogue"].theme-battleworld .say.gold {
+  background: transparent;
+  background-image: none;
+}
+
+/* Loki / End of Time void theme — one completely static dark backdrop across Slides 6–8 */
+body[data-scene-id="epilogue"].theme-void #stage,
+body[data-scene-id="epilogue"].theme-void #layer-ui {
+  background: #060807;
+  background-image: none;
+  transition: none;
+}
+
+body[data-scene-id="epilogue"].theme-void .say,
+body[data-scene-id="epilogue"].theme-void .say.is-chronicle {
+  background: transparent;
+  background-image: none;
+}
+
+body[data-scene-id="epilogue"].theme-void .say::before {
+  opacity: 0;
+}
+
+/* Standalone fallback if ui.say(..., { gold: true }) is used outside epilogue (e.g. ui-test.html) */
+.say.gold {
+  background-color: #F2ECE0;
+  background-image: radial-gradient(
+    ellipse at 50% 42%,
+    rgba(242, 236, 224, 0.98) 0%,
+    rgba(242, 236, 224, 0.92) 52%,
+    rgba(181, 142, 68, 0.14) 80%,
+    #E6DCC8 100%
+  );
+}
+.say.gold .say-line { color: #141210; }
+.say.gold .say-header { color: #A67C37; }
+.say.gold .say-speaker,
+.say.gold .say-speaker[data-speaker="doom"] {
+  color: #A67C37;
+  border-bottom-color: rgba(166, 124, 55, 0.48);
+}
+.say.gold.has-speaker[data-speaker="doom"] .say-line { color: #141210; }
+
+.say.gold.is-chronicle .say-chronicle-card {
+  background-color: rgba(247, 243, 234, 0.92);
+  border-top-color: #A67C37;
+  border-left-color: #A67C37;
+  box-shadow: 0 20px 54px rgba(102, 76, 30, 0.16);
+}
+.say.gold.is-chronicle .say-header {
+  color: #A67C37;
+  border-bottom-color: rgba(166, 124, 55, 0.34);
+}
+.say.gold.is-chronicle .say-line { color: #141210; }
+.say.gold.is-chronicle .say-cue { color: #7C6335; }
+
+/* Temporary epilogue transition veils (white-fire bloom + obsidian eclipse + shrinking orb) */
+.epilogue-transition-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.epilogue-white-veil {
+  background: #F7F3EA;
+}
+
+.epilogue-eclipse-veil {
+  background: #060807;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.epilogue-orb {
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at center,
+    rgba(247, 236, 198, 0.96) 0%,
+    rgba(196, 152, 72, 0.62) 28%,
+    rgba(166, 124, 55, 0.18) 56%,
+    rgba(26, 58, 42, 0) 76%
+  );
+  transform: scale(3.2);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.epilogue-orb-emerald {
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at center,
+    rgba(26, 58, 42, 0.85) 0%,
+    rgba(26, 58, 42, 0.25) 52%,
+    rgba(6, 8, 7, 0) 78%
+  );
+  transform: scale(0.35);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}

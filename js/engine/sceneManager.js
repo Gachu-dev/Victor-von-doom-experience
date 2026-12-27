@@ -87,6 +87,9 @@ function killSceneTweens() {
     '#crack-flash',
     '.say',
     '.title',
+    '.epilogue-transition-layer',
+    '.epilogue-orb',
+    '.epilogue-orb-emerald',
   ];
   for (const selector of targets) {
     const nodes = document.querySelectorAll(selector);
@@ -156,32 +159,33 @@ function playHitImpact() {
   }
 }
 
-function playMissImpact(cracks) {
+function playMissImpact(cracks, { heavy = false } = {}) {
   const stage = document.getElementById('stage');
   const damageVignette = document.getElementById('damage-vignette');
   const residual = Math.min(0.42, cracks * 0.12);
+  const amp = heavy ? 1.55 : 1;
 
   if (window.gsap) {
     if (stage) {
       window.gsap.killTweensOf(stage);
       window.gsap.timeline({
         onComplete: () => {
-          window.gsap.set(stage, { x: 0, clearProps: 'x' });
+          window.gsap.set(stage, { x: 0, y: 0, clearProps: 'x,y' });
         },
       })
-        .to(stage, { x: -10, duration: 0.038 })
-        .to(stage, { x: 9, duration: 0.042 })
-        .to(stage, { x: -7, duration: 0.04 })
-        .to(stage, { x: 5, duration: 0.038 })
-        .to(stage, { x: -3, duration: 0.035 })
-        .to(stage, { x: 0, duration: 0.045, ease: 'power2.out' });
+        .to(stage, { x: -10 * amp, y: heavy ? 3 : 0, duration: 0.038 })
+        .to(stage, { x: 9 * amp, y: heavy ? -3 : 0, duration: 0.042 })
+        .to(stage, { x: -7 * amp, y: heavy ? 2 : 0, duration: 0.04 })
+        .to(stage, { x: 5 * amp, y: heavy ? -2 : 0, duration: 0.038 })
+        .to(stage, { x: -3 * amp, y: 0, duration: 0.035 })
+        .to(stage, { x: 0, y: 0, duration: heavy ? 0.07 : 0.045, ease: 'power2.out' });
     }
     if (damageVignette) {
       window.gsap.killTweensOf(damageVignette);
       window.gsap.fromTo(
         damageVignette,
-        { opacity: 0.92 },
-        { opacity: residual, duration: 0.45, ease: 'power2.out' }
+        { opacity: heavy ? 1 : 0.92 },
+        { opacity: residual, duration: heavy ? 0.58 : 0.45, ease: 'power2.out' }
       );
     }
   } else if (damageVignette) {
@@ -217,9 +221,15 @@ function updateBackdropHeader(sceneId, index, isFallback) {
 }
 
 function clearExternalSceneDom() {
-  // Person C's title.js and ui/say.js append .title and .say to document.body.
-  // Also clean up any fallback placeholder elements when changing/restarting scenes.
-  document.querySelectorAll('.say, .title, .test-scene-surface, .placeholder-corner-tag').forEach((node) => {
+  // Always clear epilogue theme classes & temporary transition veils so light mode never sticks.
+  document.body.classList.remove('theme-battleworld');
+  // Person C's title.js and ui/say.js append .title and .say; clean up fallback & epilogue nodes too.
+  document.querySelectorAll(
+    '.say, .title, .test-scene-surface, .placeholder-corner-tag, .epilogue-transition-layer'
+  ).forEach((node) => {
+    if (window.gsap) {
+      window.gsap.killTweensOf(node);
+    }
     node.remove();
   });
 }
@@ -509,6 +519,10 @@ export function createSceneManager({ fx, ui, audio }) {
         updateCrackIndicator(cracks);
         emitState();
       },
+      shake({ heavy = true } = {}) {
+        ensureAlive();
+        playMissImpact(cracks, { heavy });
+      },
     };
 
     const guardedFx = {
@@ -546,8 +560,17 @@ export function createSceneManager({ fx, ui, audio }) {
         if (sceneId !== 'title') {
           setSceneState('active');
         }
+        const isScriptedFail = Boolean(options?.scriptedFail);
         const passed = await rawQte(options);
         ensureAlive();
+
+        if (isScriptedFail) {
+          // Scripted overwhelm: heavy shake + crimson vignette + mask_crack visual ONLY.
+          // Never increment lethal Defeat cracks and never trigger THE MASK SHATTERS.
+          playMissImpact(Math.max(2, cracks), { heavy: true });
+          await guardedFx.play('mask_crack', { sceneId, cracks, maxCracks: MAX_CRACKS, scripted: true });
+          return false;
+        }
 
         if (passed) {
           playHitImpact();

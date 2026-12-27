@@ -103,6 +103,7 @@ export function qte({
   x,
   y,
   drift = false,
+  scriptedFail = false,
   onProgress,
 } = {}) {
   // Ensure only one prompt is active at a time.
@@ -426,6 +427,50 @@ export function qte({
       }
 
       plate.classList.remove('is-holding', 'is-urgent', 'is-paused');
+
+      // Scripted overwhelm: even on perfect timing, shatter the plate in gold/crimson
+      // and display OVERRIDDEN / SHATTERED without counting as a lethal miss.
+      if (scriptedFail) {
+        plate.classList.add('is-fail', 'is-scripted-fail');
+        const failText = /MASK/i.test(label) ? 'SHATTERED' : 'OVERRIDDEN';
+        labelEl.textContent = failText;
+        labelEl.style.color = '#E8C478';
+        modeTag.textContent = 'OVERWHELMED';
+        modeTag.style.color = '#E8C478';
+        plate.style.borderColor = '#C9A65C';
+        plate.style.background = 'rgba(52, 22, 14, 0.96)';
+        plate.style.boxShadow =
+          '0 0 36px rgba(201, 166, 92, 0.52), 0 0 22px rgba(186, 74, 58, 0.48), 0 20px 52px rgba(0, 0, 0, 0.85)';
+        flashOverlay.style.background =
+          'linear-gradient(135deg, rgba(201, 166, 92, 0.78) 0%, rgba(186, 74, 58, 0.78) 100%)';
+
+        if (window.gsap) {
+          window.gsap.set(plate, { x: 0, y: 0, skewX: 0 });
+          window.gsap.timeline({
+            onComplete: () => {
+              anchor.remove();
+              resolve(false);
+            },
+          })
+            .fromTo(flashOverlay, { opacity: 1 }, { opacity: 0.28, duration: 0.34, ease: 'power2.out' }, 0)
+            .to(plate, { x: -10, duration: 0.035 }, 0)
+            .to(plate, { x: 10, duration: 0.04 }, 0.035)
+            .to(plate, { x: -8, duration: 0.035 }, 0.075)
+            .to(plate, { x: 7, duration: 0.035 }, 0.11)
+            .to(plate, { x: -5, duration: 0.035 }, 0.145)
+            .to(plate, { x: 3, duration: 0.035 }, 0.18)
+            .to(plate, { x: 0, duration: 0.05 }, 0.215)
+            .to(plate, { opacity: 0, scale: 0.97, duration: 0.22, ease: 'power2.in' }, 0.34);
+        } else {
+          flashOverlay.style.opacity = '0.85';
+          finishTimer = window.setTimeout(() => {
+            anchor.remove();
+            resolve(false);
+          }, 480);
+        }
+        return;
+      }
+
       plate.classList.add(result ? 'is-success' : 'is-fail');
 
       if (window.gsap) {

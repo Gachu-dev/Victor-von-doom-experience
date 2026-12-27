@@ -1,5 +1,21 @@
 export default async function fightWanda({ fx, qte, ui }) {
-  await ui.say(['“Your power is mine, Scarlet Witch.”'], { redFrom: 0.45, redTo: 0.75 });
+  await ui.say(
+    ['Wanda Maximoff bends reality out of grief, chasing ghosts she can never hold. Such fire is wasted on a broken mind.'],
+    {
+      mode: 'chronicle',
+      header: 'TARGET 01 // CHAOS MAGIC',
+      redFrom: 0.45,
+      redTo: 0.55,
+    }
+  );
+  await ui.say(
+    ['Your power is mine, Scarlet Witch.'],
+    {
+      speaker: 'DOOM',
+      redFrom: 0.45,
+      redTo: 0.75,
+    }
+  );
 
   fx.play('hexBolt');
   const brace = await qte({ key: 'A', type: 'tap', timeMs: 3500, label: 'BRACE' });
@@ -9,6 +25,11 @@ export default async function fightWanda({ fx, qte, ui }) {
 
   fx.play('siphonChaos');
   const siphon = await qte({ key: 'E', type: 'mash', count: 5, timeMs: 6000, label: 'SIPHON CHAOS' });
+
+  await ui.say(
+    ['Chaos Magic floods the iron. Doom does not kill the witch—he binds her fractured mind in emerald chains. She will answer when called.'],
+    { mode: 'chronicle' }
+  );
 
   return brace && focus && siphon;
 }
