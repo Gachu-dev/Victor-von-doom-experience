@@ -107,10 +107,28 @@ function buildSceneDevBar(manager, pauseMenu) {
     return btn;
   };
 
+  let logsEnabled = false;
+  const logsBtn = document.createElement('button');
+  logsBtn.type = 'button';
+  logsBtn.className = 'scene-dev-btn';
+  logsBtn.textContent = 'LOGS: OFF';
+  logsBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    logsEnabled = !logsEnabled;
+    document.body.dataset.showLogs = logsEnabled ? 'true' : 'false';
+    logsBtn.textContent = logsEnabled ? 'LOGS: ON' : 'LOGS: OFF';
+    logsBtn.classList.toggle('is-on', logsEnabled);
+  });
+
+  actions.appendChild(logsBtn);
   actions.appendChild(makeAction('◀ PREV', () => manager.prevScene()));
   actions.appendChild(makeAction('↻ RETRY', () => manager.restartCurrent()));
   actions.appendChild(makeAction('NEXT ▶', () => manager.nextScene()));
-  actions.appendChild(makeAction('CLOSE', () => bar.classList.remove('is-open')));
+  actions.appendChild(makeAction('CLOSE', () => {
+    bar.classList.remove('is-open');
+    document.body.dataset.debugOpen = 'false';
+  }));
 
   topRow.appendChild(heading);
   topRow.appendChild(actions);
@@ -140,6 +158,7 @@ function buildSceneDevBar(manager, pauseMenu) {
       pauseMenu.close();
       manager.jumpTo(sceneId);
       bar.classList.remove('is-open');
+      document.body.dataset.debugOpen = 'false';
     });
 
     chips.set(sceneId, chip);
@@ -159,7 +178,8 @@ function buildSceneDevBar(manager, pauseMenu) {
   syncActive(manager.getState());
 
   const toggleBar = () => {
-    bar.classList.toggle('is-open');
+    const open = bar.classList.toggle('is-open');
+    document.body.dataset.debugOpen = open ? 'true' : 'false';
   };
 
   if (toggleBtn) {
@@ -203,7 +223,8 @@ function init() {
     }
   });
 
-  // Wire Person C's real UI while keeping fx and audio stubs intact.
+  // Wire Person C's real UI.
+  // No real js/fx/, css/fx.css, or audio module exists in the repo yet — keep safe stubs.
   const { fx, audio } = createStubs();
   const manager = createSceneManager({ fx, ui: realUi, audio });
 

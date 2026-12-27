@@ -69,24 +69,11 @@ export function showDebugBanner(channel, text, variant = channel) {
 
 function pulseCrackFlash() {
   const flash = document.getElementById('crack-flash');
-  const stage = document.getElementById('stage');
   if (flash && window.gsap) {
     window.gsap.fromTo(
       flash,
-      { opacity: 0.9 },
-      { opacity: 0, duration: 0.38, ease: 'power2.out' }
-    );
-  }
-  if (stage && window.gsap) {
-    window.gsap.fromTo(
-      stage,
-      { x: -6 },
-      {
-        x: 0,
-        duration: 0.28,
-        ease: 'elastic.out(1, 0.3)',
-        clearProps: 'x',
-      }
+      { opacity: 0.72 },
+      { opacity: 0, duration: 0.34, ease: 'power2.out' }
     );
   }
 }

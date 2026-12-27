@@ -136,6 +136,7 @@
     #layer-mask,
     #layer-ui,
     #layer-qte,
+    #layer-fade,
     #layer-debug {
       position: absolute;
       inset: 0;
@@ -161,7 +162,40 @@
     #layer-mask { z-index: 20; }
     #layer-ui { z-index: 30; }
     #layer-qte { z-index: 40; pointer-events: none; }
+    #layer-fade {
+      z-index: 50;
+      background: #0A0907;
+      opacity: 1;
+      pointer-events: none;
+    }
     #layer-debug { z-index: 60; }
+
+    /* Viewport-level curtain matching #layer-fade so body-mounted .say/.title also crossfade cleanly */
+    #scene-curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: #0A0907;
+      opacity: 1;
+      pointer-events: none;
+    }
+
+    /* Hide stub logs & placeholder tags during normal gameplay.
+       Visible only while the backtick (`) debug menu is open or [ LOGS: ON ] is toggled. */
+    .debug-banners,
+    .placeholder-corner-tag {
+      display: none;
+    }
+
+    body[data-debug-open="true"] .debug-banners,
+    body[data-show-logs="true"] .debug-banners {
+      display: flex;
+    }
+
+    body[data-debug-open="true"] .placeholder-corner-tag,
+    body[data-show-logs="true"] .placeholder-corner-tag {
+      display: block;
+    }
 
     .placeholder-corner-tag {
       position: absolute;
@@ -250,17 +284,34 @@
 
     #crack-overlay .crack-line-secondary {
       stroke: rgba(231, 222, 200, 0.45);
-      stroke-width: 1;
+      stroke-width: 1.25;
       fill: none;
       opacity: 0;
     }
 
-    #crack-overlay.is-shattered .crack-line-secondary {
+    #crack-overlay .crack-line-tertiary {
+      stroke: rgba(186, 74, 58, 0.92);
+      stroke-width: 2.2;
+      fill: none;
+      opacity: 0;
+    }
+
+    #crack-overlay.is-crack-2 .crack-line-secondary {
+      opacity: 1;
+    }
+
+    #crack-overlay.is-crack-2 .crack-line-primary {
+      stroke: rgba(186, 74, 58, 0.88);
+      stroke-width: 2.5;
+    }
+
+    #crack-overlay.is-shattered .crack-line-secondary,
+    #crack-overlay.is-shattered .crack-line-tertiary {
       opacity: 1;
     }
 
     #crack-overlay.is-shattered .crack-line-primary {
-      stroke: rgba(186, 74, 58, 0.95);
+      stroke: rgba(186, 74, 58, 1);
       stroke-width: 3;
     }
 
@@ -272,10 +323,28 @@
       pointer-events: none;
     }
 
+    /* Engine-level QTE impact vignettes */
+    #damage-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 42%, rgba(142, 48, 36, 0.72) 100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #hit-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 58%, rgba(69, 128, 98, 0.36) 100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Diegetic mask crack seal — hidden cleanly when intact during normal play */
     .mask-seal {
       position: absolute;
-      top: 26px;
-      right: 30px;
+      top: 24px;
+      right: 28px;
       display: flex;
       align-items: center;
       gap: 10px;
@@ -288,6 +357,13 @@
       text-transform: uppercase;
       color: var(--bone-muted);
       pointer-events: none;
+      opacity: 0;
+      transition: opacity 220ms ease, border-color 180ms ease;
+    }
+
+    body[data-debug-open="true"] .mask-seal,
+    .mask-seal.is-cracked {
+      opacity: 1;
     }
 
     .mask-seal-diamond {
@@ -663,16 +739,18 @@
     .debug-banner.is-fx .debug-banner-tag { color: var(--emerald-bright); }
     .debug-banner.is-crack .debug-banner-tag { color: var(--ember-bright); }
 
+    /* Ultra-subtle corner hint during normal gameplay */
     .stage-footer-note {
-      position: absolute;
-      right: 30px;
-      bottom: 24px;
+      position: fixed;
+      right: 22px;
+      bottom: 16px;
+      z-index: 160;
       font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.18em;
+      font-size: 9px;
+      letter-spacing: 0.22em;
       text-transform: uppercase;
       color: var(--bone-muted);
-      opacity: 0.72;
+      opacity: 0.28;
       pointer-events: none;
     }
 
@@ -684,6 +762,7 @@
       pointer-events: none;
     }
 
+    /* Defeat & Completion overlays (#0A0907, 0px corners, bone/bronze border) */
     .stage-overlay {
       position: fixed;
       inset: 0;
@@ -691,16 +770,41 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 20px;
-      background: rgba(10, 9, 7, 0.92);
+      padding: 24px;
+      background: rgba(10, 9, 7, 0.94);
       pointer-events: auto;
       text-align: center;
+    }
+
+    .stage-overlay-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      min-width: 400px;
+      max-width: 90vw;
+      padding: 40px 48px;
+      background: #0A0907;
+      border: 1px solid var(--bronze);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.94);
+    }
+
+    .stage-overlay.is-failure .stage-overlay-panel {
+      border-color: var(--bronze);
+    }
+
+    .stage-overlay-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--bronze-bright);
     }
 
     .stage-overlay-title {
       margin: 0;
       font-family: var(--font-display);
-      font-size: 46px;
+      font-size: 38px;
       font-weight: 400;
       letter-spacing: 0.22em;
       text-transform: uppercase;
@@ -708,16 +812,28 @@
     }
 
     .stage-overlay.is-failure .stage-overlay-title {
-      color: var(--ember-bright);
+      color: var(--bone);
     }
 
     .stage-overlay-sub {
       margin: 0;
       font-family: var(--font-mono);
-      font-size: 12px;
-      letter-spacing: 0.22em;
+      font-size: 11px;
+      letter-spacing: 0.2em;
       text-transform: uppercase;
       color: var(--bone-muted);
+    }
+
+    .stage-overlay-actions {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .stage-overlay-actions .iron-btn {
+      width: 100%;
     }
 
     .iron-btn {
@@ -800,24 +916,28 @@
       width: 100%;
     }
 
-    /* Minimal corner hint for backtick shortcut bar */
+    /* Ultra-subtle corner trigger for backtick shortcut bar */
     .dev-toggle-hint {
       position: fixed;
       top: 16px;
       left: 18px;
       z-index: 170;
-      padding: 6px 10px;
-      border: 1px solid rgba(166, 124, 70, 0.28);
-      background: rgba(10, 9, 7, 0.78);
+      padding: 5px 9px;
+      border: 1px solid rgba(166, 124, 70, 0.22);
+      background: rgba(10, 9, 7, 0.6);
       color: var(--bone-muted);
       font-family: var(--font-mono);
-      font-size: 10px;
+      font-size: 9px;
       letter-spacing: 0.16em;
       text-transform: uppercase;
+      opacity: 0.2;
       cursor: pointer;
+      transition: opacity 180ms ease, border-color 180ms ease, color 180ms ease;
     }
 
-    .dev-toggle-hint:hover {
+    .dev-toggle-hint:hover,
+    body[data-debug-open="true"] .dev-toggle-hint {
+      opacity: 0.95;
       border-color: var(--bronze);
       color: var(--bone);
     }
@@ -877,6 +997,12 @@
       color: var(--bone);
     }
 
+    .scene-dev-btn.is-on {
+      border-color: var(--emerald-bright);
+      background: var(--emerald-deep);
+      color: var(--bone);
+    }
+
     .scene-dev-grid {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -922,7 +1048,7 @@
     }
   </style>
 </head>
-<body data-scene-state="loading">
+<body data-scene-state="loading" data-debug-open="false" data-show-logs="false">
   <div id="viewport">
     <main id="stage" aria-label="DOOMSDAY Game Stage">
       <div id="layer-bg" class="stage-layer">
@@ -937,6 +1063,8 @@
       <div id="layer-fx" class="stage-layer"></div>
 
       <div id="layer-mask" class="stage-layer">
+        <div id="hit-vignette"></div>
+        <div id="damage-vignette"></div>
         <div id="crack-flash"></div>
         <div id="crack-overlay" aria-hidden="true">
           <svg class="crack-svg" viewBox="0 0 1280 720" preserveAspectRatio="none">
@@ -946,7 +1074,10 @@
             <path class="crack-line-secondary" d="M 240 0 L 284 96 L 248 182 L 320 264 L 290 356 L 368 420" />
             <path class="crack-line-secondary" d="M 284 96 L 352 134 L 408 124" />
             <path class="crack-line-secondary" d="M 910 340 L 840 412 L 866 502 L 790 568" />
-            <path class="crack-line-secondary" d="M 1018 148 L 1120 198 L 1180 184" />
+            <path class="crack-line-tertiary" d="M 1018 148 L 1120 198 L 1180 184" />
+            <path class="crack-line-tertiary" d="M 640 0 L 612 94 L 664 188 L 620 296 L 690 398 L 602 520 L 640 720" />
+            <path class="crack-line-tertiary" d="M 620 296 L 496 340 L 420 318" />
+            <path class="crack-line-tertiary" d="M 690 398 L 818 456 L 920 434" />
           </svg>
         </div>
         <div id="mask-seal" class="mask-seal" aria-live="polite">
@@ -957,15 +1088,17 @@
 
       <div id="layer-ui" class="stage-layer"></div>
       <div id="layer-qte" class="stage-layer"></div>
+      <div id="layer-fade" class="stage-layer" aria-hidden="true"></div>
 
       <div id="layer-debug" class="stage-layer">
         <div id="debug-banners" class="debug-banners"></div>
-        <div class="stage-footer-note">` Scenes · Esc Pause · Space/Click QTE</div>
       </div>
     </main>
 
-    <!-- Kept outside #stage so they float cleanly above Person C's z-index:20 .say/.title -->
+    <!-- Kept outside #stage so transitions, overlays, pause, and dev bar sit above body-mounted .say/.title -->
+    <div id="scene-curtain" aria-hidden="true"></div>
     <div id="layer-overlay"></div>
+    <div class="stage-footer-note">ESC PAUSE</div>
 
     <div id="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title">
       <div class="pause-panel">

@@ -1,7 +1,9 @@
-// Person B — Scene Manager
-// Runs the exact 14 scene IDs from RULES.md in order, handles cracks, retries,
-// forwards ui.say(lines, options) cleanly to Person C's UI, and falls back to
-// testScene.js when a real scene file isn't connected yet.
+// Person B — Scene Manager (Stage 3)
+// - Runs the exact 14 scene IDs from RULES.md in order
+// - Smooth #0A0907 chapter crossfades (~300ms out, clean swap, ~350ms in)
+// - Persistent mask crack state (default MAX_CRACKS = 3) + engine-level QTE impact feel
+// - Atmospheric Defeat overlay ("THE MASK SHATTERS") with [ RETRY CHAPTER ] & [ RETURN TO TITLE ]
+// - Clean GSAP timeline, timer, and listener teardown on restart/jump/defeat
 
 import { qte as rawQte, cancelActiveQte, setQtePaused } from './qte.js';
 import testScene from './testScene.js';
@@ -24,6 +26,10 @@ export const SCENE_ORDER = [
 ];
 
 export const MAIN_FIGHTS = new Set(['fightWanda', 'fightSue', 'finalThor']);
+export const MAX_CRACKS = 3;
+
+const FADE_OUT_SEC = 0.3;
+const FADE_IN_SEC = 0.35;
 
 class SceneAbortError extends Error {
   constructor() {
@@ -32,26 +38,154 @@ class SceneAbortError extends Error {
   }
 }
 
+function getCurtainElements() {
+  return [
+    document.getElementById('layer-fade'),
+    document.getElementById('scene-curtain'),
+  ].filter(Boolean);
+}
+
+function fadeCurtains(targetOpacity, durationSec) {
+  const els = getCurtainElements();
+  if (els.length === 0) return Promise.resolve();
+
+  if (window.gsap) {
+    window.gsap.killTweensOf(els);
+    if (durationSec <= 0) {
+      window.gsap.set(els, { opacity: targetOpacity });
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      window.gsap.to(els, {
+        opacity: targetOpacity,
+        duration: durationSec,
+        ease: targetOpacity >= 1 ? 'power2.inOut' : 'power2.out',
+        onComplete: resolve,
+      });
+    });
+  }
+
+  for (const el of els) {
+    el.style.transition = durationSec > 0 ? `opacity ${Math.round(durationSec * 1000)}ms ease` : 'none';
+    el.style.opacity = String(targetOpacity);
+  }
+  if (durationSec <= 0) return Promise.resolve();
+  return new Promise((resolve) => window.setTimeout(resolve, Math.round(durationSec * 1000) + 16));
+}
+
+function killSceneTweens() {
+  if (!window.gsap) return;
+  const targets = [
+    '#stage',
+    '#layer-fx',
+    '#layer-fx *',
+    '#layer-qte',
+    '#layer-qte *',
+    '#layer-mask *',
+    '#hit-vignette',
+    '#damage-vignette',
+    '#crack-flash',
+    '.say',
+    '.title',
+  ];
+  for (const selector of targets) {
+    const nodes = document.querySelectorAll(selector);
+    if (nodes.length > 0) {
+      window.gsap.killTweensOf(nodes);
+    }
+  }
+  const stage = document.getElementById('stage');
+  if (stage) {
+    window.gsap.set(stage, { x: 0, y: 0, scale: 1 });
+  }
+}
+
 function updateCrackIndicator(cracks) {
   const overlay = document.getElementById('crack-overlay');
   const seal = document.getElementById('mask-seal');
   const sealLabel = document.getElementById('mask-seal-label');
+  const damageVignette = document.getElementById('damage-vignette');
 
   if (overlay) {
     overlay.classList.toggle('is-cracked', cracks >= 1);
-    overlay.classList.toggle('is-shattered', cracks >= 2);
+    overlay.classList.toggle('is-crack-2', cracks >= 2);
+    overlay.classList.toggle('is-shattered', cracks >= MAX_CRACKS);
   }
   if (seal) {
     seal.classList.toggle('is-cracked', cracks >= 1);
   }
   if (sealLabel) {
     if (cracks <= 0) {
-      sealLabel.textContent = 'MASK: INTACT';
-    } else if (cracks === 1) {
-      sealLabel.textContent = 'MASK: CRACKED';
+      sealLabel.textContent = `MASK: INTACT (0 / ${MAX_CRACKS})`;
+    } else if (cracks >= MAX_CRACKS) {
+      sealLabel.textContent = `MASK: SHATTERED (${cracks} / ${MAX_CRACKS})`;
     } else {
-      sealLabel.textContent = `MASK: FRACTURED (${cracks})`;
+      sealLabel.textContent = `MASK: CRACKED (${cracks} / ${MAX_CRACKS})`;
     }
+  }
+  if (damageVignette && cracks === 0) {
+    if (window.gsap) {
+      window.gsap.killTweensOf(damageVignette);
+      window.gsap.set(damageVignette, { opacity: 0 });
+    } else {
+      damageVignette.style.opacity = '0';
+    }
+  }
+}
+
+function playHitImpact() {
+  const stage = document.getElementById('stage');
+  const hitVignette = document.getElementById('hit-vignette');
+
+  if (window.gsap) {
+    if (stage) {
+      window.gsap.fromTo(
+        stage,
+        { scale: 1.012 },
+        { scale: 1, duration: 0.18, ease: 'power2.out', clearProps: 'scale' }
+      );
+    }
+    if (hitVignette) {
+      window.gsap.killTweensOf(hitVignette);
+      window.gsap.fromTo(
+        hitVignette,
+        { opacity: 0.58 },
+        { opacity: 0, duration: 0.28, ease: 'power2.out' }
+      );
+    }
+  }
+}
+
+function playMissImpact(cracks) {
+  const stage = document.getElementById('stage');
+  const damageVignette = document.getElementById('damage-vignette');
+  const residual = Math.min(0.42, cracks * 0.12);
+
+  if (window.gsap) {
+    if (stage) {
+      window.gsap.killTweensOf(stage);
+      window.gsap.timeline({
+        onComplete: () => {
+          window.gsap.set(stage, { x: 0, clearProps: 'x' });
+        },
+      })
+        .to(stage, { x: -10, duration: 0.038 })
+        .to(stage, { x: 9, duration: 0.042 })
+        .to(stage, { x: -7, duration: 0.04 })
+        .to(stage, { x: 5, duration: 0.038 })
+        .to(stage, { x: -3, duration: 0.035 })
+        .to(stage, { x: 0, duration: 0.045, ease: 'power2.out' });
+    }
+    if (damageVignette) {
+      window.gsap.killTweensOf(damageVignette);
+      window.gsap.fromTo(
+        damageVignette,
+        { opacity: 0.92 },
+        { opacity: residual, duration: 0.45, ease: 'power2.out' }
+      );
+    }
+  } else if (damageVignette) {
+    damageVignette.style.opacity = String(residual);
   }
 }
 
@@ -74,49 +208,19 @@ function updateBackdropHeader(sceneId, index, isFallback) {
     tag.classList.toggle('is-main-fight', isMain);
     if (isFallback) {
       tag.textContent = isMain
-        ? 'MAIN FIGHT · FALLBACK BOSS-RHYTHM TEST (2 MISSES = RETRY)'
-        : 'FALLBACK BOSS-RHYTHM TEST (MISSES REPEAT PROMPT)';
+        ? `MAIN FIGHT · FALLBACK TEST (${MAX_CRACKS} MISSES = DEFEAT)`
+        : 'FALLBACK TEST SCENE (MISSES REPEAT PROMPT)';
     } else {
-      tag.textContent = isMain ? 'MAIN FIGHT' : '';
+      tag.textContent = '';
     }
   }
 }
 
 function clearExternalSceneDom() {
   // Person C's title.js and ui/say.js append .title and .say to document.body.
-  // Also clean up any fallback placeholder elements when jumping or restarting scenes.
+  // Also clean up any fallback placeholder elements when changing/restarting scenes.
   document.querySelectorAll('.say, .title, .test-scene-surface, .placeholder-corner-tag').forEach((node) => {
-    if (window.gsap) {
-      window.gsap.killTweensOf(node);
-    }
     node.remove();
-  });
-}
-
-function fadeOutAndRemoveTitle(titleEl) {
-  if (!titleEl || !titleEl.isConnected) return Promise.resolve();
-  // Keep title above #layer-ui / #layer-qte / .say while fading out over blank #0A0907 #stage.
-  titleEl.style.zIndex = '90';
-  titleEl.style.pointerEvents = 'none';
-
-  return new Promise((resolve) => {
-    const finish = () => {
-      titleEl.remove();
-      resolve();
-    };
-
-    if (window.gsap) {
-      window.gsap.to(titleEl, {
-        opacity: 0,
-        duration: 0.2,
-        ease: 'power2.out',
-        onComplete: finish,
-      });
-    } else {
-      titleEl.style.transition = 'opacity 200ms ease-out';
-      titleEl.style.opacity = '0';
-      window.setTimeout(finish, 210);
-    }
   });
 }
 
@@ -127,7 +231,7 @@ async function resolveSceneFunction(sceneId) {
       return { fn: mod.default, isFallback: false };
     }
   } catch {
-    // Expected for scenes Person C hasn't pushed yet.
+    // Expected for scenes not yet pushed.
   }
   return { fn: testScene, isFallback: true };
 }
@@ -135,8 +239,9 @@ async function resolveSceneFunction(sceneId) {
 export function createSceneManager({ fx, ui, audio }) {
   let currentIndex = 0;
   let cracks = 0;
-  let isFallback = true;
+  let isFallback = false;
   let runToken = 0;
+  let isTransitioning = false;
   let overlayCleanup = null;
   let titleClickCleanup = null;
   const listeners = new Set();
@@ -151,6 +256,7 @@ export function createSceneManager({ fx, ui, audio }) {
       index: currentIndex,
       total: SCENE_ORDER.length,
       cracks,
+      maxCracks: MAX_CRACKS,
       isMainFight: MAIN_FIGHTS.has(SCENE_ORDER[currentIndex]),
       isFallback,
     };
@@ -170,39 +276,65 @@ export function createSceneManager({ fx, ui, audio }) {
     }
   };
 
-  const showOverlay = ({ title, subtitle, buttonLabel, isFailure = false }) => {
+  const showChoiceOverlay = ({ eyebrow, title, subtitle, buttons, isFailure = false }) => {
     clearOverlay();
     const root = document.getElementById('layer-overlay');
-    if (!root) return Promise.resolve();
+    if (!root) return Promise.resolve(buttons[0]?.value);
 
     return new Promise((resolve) => {
+      const backdrop = document.createElement('div');
+      backdrop.className = `stage-overlay${isFailure ? ' is-failure' : ''}`;
+      backdrop.setAttribute('role', 'alertdialog');
+      backdrop.setAttribute('aria-modal', 'true');
+
       const panel = document.createElement('div');
-      panel.className = `stage-overlay${isFailure ? ' is-failure' : ''}`;
-      panel.setAttribute('role', 'alertdialog');
+      panel.className = 'stage-overlay-panel';
+
+      if (eyebrow) {
+        const eyebrowEl = document.createElement('div');
+        eyebrowEl.className = 'stage-overlay-eyebrow';
+        eyebrowEl.textContent = eyebrow;
+        panel.appendChild(eyebrowEl);
+      }
 
       const heading = document.createElement('h2');
       heading.className = 'stage-overlay-title';
       heading.textContent = title;
-
-      const sub = document.createElement('p');
-      sub.className = 'stage-overlay-sub';
-      sub.textContent = subtitle;
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'iron-btn';
-      btn.textContent = `[ ${buttonLabel} ]`;
-
       panel.appendChild(heading);
-      panel.appendChild(sub);
-      panel.appendChild(btn);
-      root.appendChild(panel);
+
+      if (subtitle) {
+        const sub = document.createElement('p');
+        sub.className = 'stage-overlay-sub';
+        sub.textContent = subtitle;
+        panel.appendChild(sub);
+      }
+
+      const actionWrap = document.createElement('div');
+      actionWrap.className = 'stage-overlay-actions';
+
+      const btnEls = buttons.map((cfg) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'iron-btn';
+        btn.textContent = `[ ${cfg.label} ]`;
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          choose(cfg.value);
+        });
+        actionWrap.appendChild(btn);
+        return btn;
+      });
+
+      panel.appendChild(actionWrap);
+      backdrop.appendChild(panel);
+      root.appendChild(backdrop);
 
       if (window.gsap) {
         window.gsap.fromTo(
-          panel,
+          backdrop,
           { opacity: 0 },
-          { opacity: 1, duration: 0.24, ease: 'power2.out' }
+          { opacity: 1, duration: 0.28, ease: 'power2.out' }
         );
       }
 
@@ -210,36 +342,37 @@ export function createSceneManager({ fx, ui, audio }) {
       let keyReady = false;
       const readyTimer = window.setTimeout(() => {
         keyReady = true;
-      }, 350);
+        btnEls[0]?.focus();
+      }, 320);
 
       const cleanup = () => {
         if (done) return;
         done = true;
         window.clearTimeout(readyTimer);
-        btn.removeEventListener('click', onConfirm);
         window.removeEventListener('keydown', onKeyDown, true);
         if (overlayCleanup === cleanup) overlayCleanup = null;
-        panel.remove();
+        if (window.gsap) window.gsap.killTweensOf(backdrop);
+        backdrop.remove();
       };
 
-      const onConfirm = (event) => {
-        if (event) {
-          event.preventDefault();
-          event.stopPropagation();
-        }
+      const choose = (value) => {
+        if (done) return;
         cleanup();
-        resolve();
+        resolve(value);
       };
 
       const onKeyDown = (event) => {
         if (event.repeat || !keyReady) return;
         if (event.key === 'Enter' || event.code === 'Space') {
-          onConfirm(event);
+          event.preventDefault();
+          event.stopPropagation();
+          const focusedIdx = btnEls.indexOf(document.activeElement);
+          const idx = focusedIdx >= 0 ? focusedIdx : 0;
+          choose(buttons[idx]?.value);
         }
       };
 
       overlayCleanup = cleanup;
-      btn.addEventListener('click', onConfirm);
       window.addEventListener('keydown', onKeyDown, true);
     });
   };
@@ -256,9 +389,14 @@ export function createSceneManager({ fx, ui, audio }) {
     detachTitleInterceptor();
     setQtePaused(false);
     cancelActiveQte();
+    killSceneTweens();
     const qteRoot = document.getElementById('layer-qte');
     if (qteRoot) {
       qteRoot.innerHTML = '';
+    }
+    const debugBanners = document.getElementById('debug-banners');
+    if (debugBanners) {
+      debugBanners.innerHTML = '';
     }
     if (typeof ui?.clear === 'function') {
       ui.clear();
@@ -275,26 +413,16 @@ export function createSceneManager({ fx, ui, audio }) {
       const btn = event.target?.closest?.('body > .title button');
       if (!btn) return;
 
-      // Intercept in capture phase so title.js's 1.6s remove timer never exposes #stage underneath.
+      // Intercept in capture phase so title.js's 1.6s timer never exposes #stage underneath.
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
 
-      if (btn.disabled || token !== runToken) return;
+      if (btn.disabled || token !== runToken || isTransitioning) return;
       btn.disabled = true;
 
-      // Keep #stage completely blank (#0A0907) while title fades out and is removed FIRST.
-      setSceneState('loading');
       detachTitleInterceptor();
-
-      const titleBox = btn.closest('.title');
-      const nextIndex = currentIndex + 1; // Follows RULES.md order: title -> prologue -> directive
-
-      void fadeOutAndRemoveTitle(titleBox).then(() => {
-        // Only start the next scene AFTER the fade completes and outside the click event turn.
-        if (token !== runToken) return;
-        void runTargetScene(nextIndex);
-      });
+      void runTargetScene(currentIndex + 1, { withFadeOut: true });
     };
 
     window.addEventListener('click', onTitleEnter, true);
@@ -303,16 +431,39 @@ export function createSceneManager({ fx, ui, audio }) {
     };
   };
 
-  const runScene = async (index) => {
-    const token = abortCurrentRun();
-    currentIndex = ((index % SCENE_ORDER.length) + SCENE_ORDER.length) % SCENE_ORDER.length;
+  const runScene = async (index, { withFadeOut = true } = {}) => {
+    const targetIndex = ((index % SCENE_ORDER.length) + SCENE_ORDER.length) % SCENE_ORDER.length;
+    const token = runToken + 1;
+    runToken = token;
+    isTransitioning = true;
+
+    detachTitleInterceptor();
+    setQtePaused(false);
+    cancelActiveQte();
+
+    // Smooth crossfade to #0A0907 (~300ms) before tearing down the previous scene DOM.
+    if (withFadeOut) {
+      await fadeCurtains(1, FADE_OUT_SEC);
+      if (token !== runToken) return;
+    } else {
+      await fadeCurtains(1, 0);
+    }
+
+    // Complete teardown behind the solid #0A0907 curtain so nothing flashes or double-fires.
+    killSceneTweens();
+    const qteRoot = document.getElementById('layer-qte');
+    if (qteRoot) qteRoot.innerHTML = '';
+    const debugBanners = document.getElementById('debug-banners');
+    if (debugBanners) debugBanners.innerHTML = '';
+    if (typeof ui?.clear === 'function') ui.clear();
+    clearExternalSceneDom();
+    clearOverlay();
+
+    currentIndex = targetIndex;
     const sceneId = SCENE_ORDER[currentIndex];
     const isMainFight = MAIN_FIGHTS.has(sceneId);
 
-    // Keep #stage completely blank (#0A0907) and all non-UI layers hidden while loading.
     setSceneState('loading');
-
-    // Cracks always reset between scenes.
     cracks = 0;
     updateCrackIndicator(cracks);
 
@@ -322,7 +473,6 @@ export function createSceneManager({ fx, ui, audio }) {
     isFallback = loaded.isFallback;
     document.body.dataset.sceneId = sceneId;
 
-    // Only populate backdrop/debug chrome when not on the title screen.
     if (sceneId !== 'title') {
       updateBackdropHeader(sceneId, currentIndex, isFallback);
     }
@@ -340,6 +490,27 @@ export function createSceneManager({ fx, ui, audio }) {
       }
     };
 
+    const sceneStateApi = {
+      get sceneId() { return sceneId; },
+      get isMainFight() { return isMainFight; },
+      get cracks() { return cracks; },
+      get maxCracks() { return MAX_CRACKS; },
+      addCrack(amount = 1) {
+        ensureAlive();
+        cracks = Math.max(0, cracks + amount);
+        updateCrackIndicator(cracks);
+        emitState();
+        playMissImpact(cracks);
+        return cracks;
+      },
+      resetCracks() {
+        ensureAlive();
+        cracks = 0;
+        updateCrackIndicator(cracks);
+        emitState();
+      },
+    };
+
     const guardedFx = {
       async play(name, options) {
         ensureAlive();
@@ -353,7 +524,7 @@ export function createSceneManager({ fx, ui, audio }) {
     };
 
     const guardedUi = {
-      // Return the exact Promise from Person C's ui.say without wrapping/resolving early.
+      // Return the exact Promise from Person C's ui.say without wrapping or resolving early.
       say(lines, options) {
         ensureAlive();
         return ui.say(lines, options);
@@ -379,28 +550,35 @@ export function createSceneManager({ fx, ui, audio }) {
         ensureAlive();
 
         if (passed) {
+          playHitImpact();
           return true;
         }
 
-        // Miss handling per RULES.md:
-        // 1st miss cracks the iron mask (fx.play('crack')).
-        // 2nd miss in a main fight shows "THE IRON BROKE." + [ RETRY ] to restart the scene.
-        // Misses outside main fights crack the mask and repeat the prompt.
+        // Miss: increment cracks, trigger screen shake + crimson vignette + fx.play('crack').
         cracks += 1;
         updateCrackIndicator(cracks);
         emitState();
+        playMissImpact(cracks);
 
-        await guardedFx.play('crack', { sceneId, cracks });
+        await guardedFx.play('crack', { sceneId, cracks, maxCracks: MAX_CRACKS });
 
-        if (isMainFight && cracks >= 2) {
-          await showOverlay({
-            title: 'THE IRON BROKE.',
-            subtitle: `${sceneId} · MASK SHATTERED`,
-            buttonLabel: 'RETRY',
+        if (isMainFight && cracks >= MAX_CRACKS) {
+          const action = await showChoiceOverlay({
+            eyebrow: `${sceneId} · ${cracks} / ${MAX_CRACKS} CRACKS`,
+            title: 'THE MASK SHATTERS',
+            subtitle: 'THE IRON COULD NOT HOLD',
             isFailure: true,
+            buttons: [
+              { label: 'RETRY CHAPTER', value: 'retry' },
+              { label: 'RETURN TO TITLE', value: 'title' },
+            ],
           });
           ensureAlive();
-          void runScene(currentIndex);
+          if (action === 'title') {
+            void runScene(0, { withFadeOut: true });
+          } else {
+            void runScene(currentIndex, { withFadeOut: true });
+          }
           throw new SceneAbortError();
         }
       }
@@ -410,7 +588,6 @@ export function createSceneManager({ fx, ui, audio }) {
       setSceneState('title');
       attachTitleEnterInterceptor(token, runScene);
     } else if (isFallback) {
-      // Reveal #stage chrome only for fallback test scenes (real scenes own their full viewport UI).
       setSceneState('active');
     }
 
@@ -422,11 +599,16 @@ export function createSceneManager({ fx, ui, audio }) {
           qte: managedQte,
           ui: guardedUi,
           audio: guardedAudio,
+          state: sceneStateApi,
         })
       );
     } catch (syncError) {
       scenePromise = Promise.reject(syncError);
     }
+
+    // Fade curtain back in (~350ms) once the new scene has mounted underneath.
+    isTransitioning = false;
+    void fadeCurtains(0, FADE_IN_SEC);
 
     try {
       await scenePromise;
@@ -439,21 +621,24 @@ export function createSceneManager({ fx, ui, audio }) {
       return;
     }
 
-    // Advance automatically to the next scene in order.
+    // Advance smoothly to the next scene in order.
     if (currentIndex + 1 < SCENE_ORDER.length) {
-      await runScene(currentIndex + 1);
+      await runScene(currentIndex + 1, { withFadeOut: true });
     } else {
       cracks = 0;
       updateCrackIndicator(cracks);
       emitState();
-      await showOverlay({
+      await fadeCurtains(1, FADE_OUT_SEC);
+      if (token !== runToken) return;
+      clearExternalSceneDom();
+      await showChoiceOverlay({
+        eyebrow: 'DOOMSDAY',
         title: 'CHRONICLE COMPLETE',
-        subtitle: 'ALL 14 SCENES TRAVERSED',
-        buttonLabel: 'RESTART',
-        isFailure: false,
+        subtitle: 'ALL 14 CHAPTERS TRAVERSED',
+        buttons: [{ label: 'RETURN TO TITLE', value: 'title' }],
       });
       if (token === runToken) {
-        await runScene(0);
+        await runScene(0, { withFadeOut: false });
       }
     }
   };
@@ -461,10 +646,11 @@ export function createSceneManager({ fx, ui, audio }) {
   return {
     SCENE_ORDER,
     MAIN_FIGHTS,
+    MAX_CRACKS,
 
     start(startSceneId) {
       const idx = startSceneId ? SCENE_ORDER.indexOf(startSceneId) : 0;
-      return runScene(idx >= 0 ? idx : 0);
+      return runScene(idx >= 0 ? idx : 0, { withFadeOut: false });
     },
 
     jumpTo(sceneId) {
@@ -473,19 +659,23 @@ export function createSceneManager({ fx, ui, audio }) {
         console.warn(`[ENGINE] Unknown scene ID: "${sceneId}"`);
         return Promise.resolve();
       }
-      return runScene(idx);
+      return runScene(idx, { withFadeOut: true });
     },
 
     restartCurrent() {
-      return runScene(currentIndex);
+      return runScene(currentIndex, { withFadeOut: true });
+    },
+
+    returnToTitle() {
+      return runScene(0, { withFadeOut: true });
     },
 
     nextScene() {
-      return runScene(currentIndex + 1);
+      return runScene(currentIndex + 1, { withFadeOut: true });
     },
 
     prevScene() {
-      return runScene(currentIndex - 1);
+      return runScene(currentIndex - 1, { withFadeOut: true });
     },
 
     getState() {
@@ -494,6 +684,7 @@ export function createSceneManager({ fx, ui, audio }) {
         index: currentIndex,
         total: SCENE_ORDER.length,
         cracks,
+        maxCracks: MAX_CRACKS,
         isMainFight: MAIN_FIGHTS.has(SCENE_ORDER[currentIndex]),
         isFallback,
       };
@@ -503,5 +694,7 @@ export function createSceneManager({ fx, ui, audio }) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+
+    abort: abortCurrentRun,
   };
 }
