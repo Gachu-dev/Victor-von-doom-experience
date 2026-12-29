@@ -206,7 +206,7 @@ function buildSceneDevBar(manager, pauseMenu) {
   });
 }
 
-function init() {
+async function init() {
   // Prevent Space from scrolling the page while still allowing focused buttons to activate.
   window.addEventListener('keydown', (event) => {
     if (event.code === 'Space' || event.key === ' ') {
@@ -225,7 +225,8 @@ function init() {
 
   // Wire Person C's real UI.
   // No real js/fx/, css/fx.css, or audio module exists in the repo yet — keep safe stubs.
-  const { fx, audio } = createStubs();
+  const { audio } = createStubs();
+  const { fx } = await import('./fx/index.js');
   const manager = createSceneManager({ fx, ui: realUi, audio });
 
   const pauseMenu = setupPauseMenu(manager);

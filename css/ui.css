@@ -294,3 +294,40 @@ body[data-scene-id="epilogue"].theme-void .say::before {
   pointer-events: none;
   will-change: transform, opacity;
 }
+
+/* ===== Medieval Doom story screens (not the white-and-gold ending) ===== */
+body .say:not(.gold) {
+  background: radial-gradient(ellipse at 50% 40%, #17261d 0%, #0a0d0a 55%, #030302 100%);
+}
+body .say:not(.gold) .say-inner,
+body .say:not(.gold) .say-chronicle-card {
+  position: relative; box-sizing: border-box; max-width: min(860px, 88vw); margin: auto;
+  padding: clamp(36px, 6vh, 64px) clamp(28px, 5vw, 72px);
+  text-align: center; border: 14px solid transparent;
+  border-image: linear-gradient(145deg, #77736a, #1b1a18 25%, #5a564e 50%, #151412 75%, #6b665d) 14;
+  background:
+    repeating-linear-gradient(97deg, transparent 0 3px, #5a3b1808 3px 5px),
+    radial-gradient(ellipse, #d6c49a 0%, #b9a273 65%, #6e5630 100%);
+  box-shadow: 0 0 0 2px #000, 0 24px 70px #000, inset 0 0 60px #2a1a08aa;
+}
+/* iron rivets */
+body .say:not(.gold) .say-inner::before,
+body .say:not(.gold) .say-chronicle-card::before {
+  content: ""; position: absolute; inset: -11px; pointer-events: none;
+  --r: radial-gradient(circle at 35% 35%, #d8d2c4, #55514a 45%, #0c0b0a 70%, transparent 72%);
+  background: var(--r) 0 0, var(--r) 100% 0, var(--r) 0 100%, var(--r) 100% 100%;
+  background-size: 16px 16px; background-repeat: no-repeat;
+}
+body .say:not(.gold) .say-header,
+body .say:not(.gold) .say-speaker {
+  font-family: 'Cinzel', Georgia, serif; font-weight: 700; letter-spacing: 0.28em; color: #1f4a31; text-shadow: none;
+}
+body .say:not(.gold) .say-header::after,
+body .say:not(.gold) .say-speaker::after {
+  content: "⚜"; display: block; margin: 8px 0 14px; color: #5c1a14; letter-spacing: 0;
+}
+body .say:not(.gold) .say-line {
+  font-family: 'IM Fell English', Georgia, serif; color: #24170b !important; text-shadow: none;
+  font-size: clamp(1.2rem, 2.4vw, 1.8rem); line-height: 1.55;
+}
+body .say:not(.gold) .say-cue { color: #4a3318; font-family: 'Cinzel', Georgia, serif; }

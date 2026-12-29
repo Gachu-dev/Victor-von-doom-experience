@@ -1,0 +1,65 @@
+.fx { position: absolute; inset: 0; z-index: 25; pointer-events: none; overflow: hidden; }
+.fx-glow { mix-blend-mode: screen; }
+.fx i { position: absolute; left: 50%; top: 50%; }
+.fx svg { width: 100%; height: 100%; fill: none; stroke-width: 0.5; filter: drop-shadow(0 0 6px #fff6); }
+.fx-flash { background: radial-gradient(ellipse, var(--c) 20%, transparent 100%); }
+.fx-rings i { width: 50vmin; height: 50vmin; margin: -25vmin; border: 2.5vmin solid var(--c); border-radius: 46% 54% 50% 50%; filter: blur(4px); }
+.fx-sparks i { width: 5vmin; height: 1.2vmin; margin: -0.6vmin -2.5vmin; background: var(--c); border-radius: 60% 40%; box-shadow: 0 0 10px var(--c); }
+.fx-burst { inset: 15%; background: url(../assets/img/hex-burst.jpg) center / contain no-repeat, radial-gradient(circle, #ff5a4a, #8a0015 30%, transparent 60%); -webkit-mask-image: radial-gradient(circle, #000 40%, transparent 70%); mask-image: radial-gradient(circle, #000 40%, transparent 70%); }
+.fx-crimson { background: #8a0010; mix-blend-mode: multiply; }
+.fx-chains i { left: -10%; width: 120%; height: 4vmin; margin-top: -2vmin; background: repeating-linear-gradient(90deg, #7ddb9e 0 3vmin, #14261c 3vmin 5vmin); box-shadow: 0 0 18px #3f8a5f; transform-origin: left; }
+.fx-chains i:nth-child(1) { rotate: 22deg; } .fx-chains i:nth-child(2) { rotate: -22deg; }
+.fx-chains i:nth-child(3) { rotate: 8deg; } .fx-chains i:nth-child(4) { rotate: -8deg; }
+.fx-web { left: 49.6%; right: 49.6%; bottom: 45%; background: #e8e4da; box-shadow: 0 0 8px #fff; transform-origin: top; }
+.fx-tunnel { background: radial-gradient(ellipse, transparent 8%, #000 42%); }
+.fx-worlds i { width: 70vmin; height: 70vmin; margin: -35vmin; border-radius: 50%; }
+.fx-worlds i:first-child { background: radial-gradient(circle, #fff, #2f9a62 30%, transparent 70%); }
+.fx-worlds i:last-child { background: radial-gradient(circle, #fff, #a3142a 30%, transparent 70%); }
+.fx-white { background: #fff8ea; }
+.fx-card { inset: 22% 36%; overflow: visible; border: 1vmin solid #e8c46a; border-radius: 2vmin; box-shadow: 0 0 40px #e8c46a; }
+
+/* Screen blending makes the black in a painted effect disappear */
+#layer-fx { mix-blend-mode: screen; }
+
+.fx-bolt {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 60vmin;
+  height: 60vmin;
+}
+
+.fx-bolt i {
+  position: absolute;
+  inset: 0;
+  background: url(../assets/img/hex-burst.jpg) center / cover;
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(circle, #000 45%, transparent 70%);
+  mask-image: radial-gradient(circle, #000 45%, transparent 70%);
+}
+
+.fx-flash-painted {
+  background: url(../assets/img/hex-burst.jpg) center / cover;
+}
+
+.fx-siphon { position: absolute; inset: 0; }
+
+.fx-siphon i {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 34vmin;
+  height: 34vmin;
+  background: url(../assets/img/hex-burst.jpg) center / cover;
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+  mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+}
+
+/* first-person view through Doom's mask */
+body:is([data-scene-id="directive"],[data-scene-id="fightWanda"],[data-scene-id="conquest"],[data-scene-id="worldHeart"],[data-scene-id="alliance"],[data-scene-id="clashThor"],[data-scene-id="cannons"],[data-scene-id="fightSue"],[data-scene-id="vault"],[data-scene-id="finalThor"],[data-scene-id="incursion"]) #layer-bg::before { content: ""; position: absolute; inset: -40px; background: url(../assets/img/test-bg.jpg) center / cover; filter: blur(4px); }
+body[data-scene-id="fightWanda"] #layer-bg::before { background-image: url(../assets/img/bg-wanda.jpg); }
+body:is([data-scene-id="directive"],[data-scene-id="fightWanda"],[data-scene-id="conquest"],[data-scene-id="worldHeart"],[data-scene-id="alliance"],[data-scene-id="clashThor"],[data-scene-id="cannons"],[data-scene-id="fightSue"],[data-scene-id="vault"],[data-scene-id="finalThor"],[data-scene-id="incursion"]) #stage::after { content: ""; position: absolute; inset: 0; z-index: 28; pointer-events: none; background: url(../assets/img/mask.png) center / cover; transform: scale(1.35); opacity: 0.4; }
+body.mask-off #stage::after { display: none; }
+body:is([data-scene-id="directive"],[data-scene-id="fightWanda"],[data-scene-id="conquest"],[data-scene-id="worldHeart"],[data-scene-id="alliance"],[data-scene-id="clashThor"],[data-scene-id="cannons"],[data-scene-id="fightSue"],[data-scene-id="vault"],[data-scene-id="finalThor"],[data-scene-id="incursion"]) .say:not(.gold) { background: rgba(3, 6, 4, 0.45); }
+body:is([data-scene-id="directive"],[data-scene-id="fightWanda"],[data-scene-id="conquest"],[data-scene-id="worldHeart"],[data-scene-id="alliance"],[data-scene-id="clashThor"],[data-scene-id="cannons"],[data-scene-id="fightSue"],[data-scene-id="vault"],[data-scene-id="finalThor"],[data-scene-id="incursion"]) #layer-bg .stage-scene-meta { visibility: hidden; } /* hides the placeholder scene name */

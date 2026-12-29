@@ -561,7 +561,9 @@ export function createSceneManager({ fx, ui, audio }) {
           setSceneState('active');
         }
         const isScriptedFail = Boolean(options?.scriptedFail);
+        options.onStart?.();
         const passed = await rawQte(options);
+        if (!passed) void fx.play('stop');
         ensureAlive();
 
         if (isScriptedFail) {
