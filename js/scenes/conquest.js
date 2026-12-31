@@ -33,8 +33,11 @@ export default async function conquest({ fx, qte, ui }) {
 
   for (const t of takedowns) {
     await ui.say([t.line], { speaker: 'DOOM' });
-    fx.play(t.fx);
-    await qte(t.qte);
+    // some takedowns stay on screen during the prompt, then play a finish
+    const finish = { portalShatter: 'portalBreak', runeChains: 'chainSlam', swallowPhoton: 'photonSwallow', yankWeb: 'webYank' }[t.fx];
+    if (!finish) fx.play(t.fx);
+    await qte(finish ? { ...t.qte, onStart: () => { fx.play(t.fx); } } : t.qte);
+    if (finish) await fx.play(finish);
   }
 
   await ui.say(

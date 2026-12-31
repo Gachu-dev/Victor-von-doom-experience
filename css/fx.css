@@ -63,3 +63,41 @@ body:is([data-scene-id="directive"],[data-scene-id="fightWanda"],[data-scene-id=
 body.mask-off #stage::after { display: none; }
 body:is([data-scene-id="directive"],[data-scene-id="fightWanda"],[data-scene-id="conquest"],[data-scene-id="worldHeart"],[data-scene-id="alliance"],[data-scene-id="clashThor"],[data-scene-id="cannons"],[data-scene-id="fightSue"],[data-scene-id="vault"],[data-scene-id="finalThor"],[data-scene-id="incursion"]) .say:not(.gold) { background: rgba(3, 6, 4, 0.45); }
 body:is([data-scene-id="directive"],[data-scene-id="fightWanda"],[data-scene-id="conquest"],[data-scene-id="worldHeart"],[data-scene-id="alliance"],[data-scene-id="clashThor"],[data-scene-id="cannons"],[data-scene-id="fightSue"],[data-scene-id="vault"],[data-scene-id="finalThor"],[data-scene-id="incursion"]) #layer-bg .stage-scene-meta { visibility: hidden; } /* hides the placeholder scene name */
+
+/* portal beat */
+.fx-portal i { inset: 0; margin: auto; left: 0; top: 0; width: 80vmin; height: 80vmin; position: absolute; background: url(../assets/img/portal.jpg) center / cover; mix-blend-mode: screen; }
+body.sanctum[data-scene-id="conquest"] #layer-bg::before { background-image: url(../assets/img/bg-sanctum.jpg); }
+body:not([data-scene-id="conquest"]) .fx-portal { display: none; }
+
+/* chain beat: chain.jpg if present, plain iron links until then */
+.fx-bind i { position: absolute; left: -15%; top: calc(50% - 8vmin); width: 130%; height: 16vmin;
+  background: url(../assets/img/chain.png) center / auto 100% repeat-x; }
+body:not([data-scene-id="conquest"]) .fx-bind { display: none; }
+
+/* photon beat: photon.jpg if present, a plain glow until then */
+.fx-photon i { position: absolute; left: 0; top: 0; right: 0; bottom: 0; margin: auto; width: 80vmin; height: 80vmin;
+  background: url(../assets/img/photon.jpg) center / cover, radial-gradient(circle, #fff 0%, #8fd0ff 25%, transparent 60%);
+  -webkit-mask-image: radial-gradient(circle, #000 45%, transparent 70%); mask-image: radial-gradient(circle, #000 45%, transparent 70%); }
+body:not([data-scene-id="conquest"]) .fx-photon { display: none; }
+
+/* web beat */
+.fx .fx-silk svg, .fx-silk svg { fill: none; stroke: #d9d6c8; stroke-linecap: round; filter: drop-shadow(0 3px 3px #000a) drop-shadow(0 0 4px #d9d6c866); }
+.fx-silk .knot { fill: #d9d6c8; stroke: none; filter: blur(9px); }
+body:not([data-scene-id="conquest"]) .fx-silk { display: none; }
+
+/* first fight opponent: a layer between the backdrop and the mask */
+.foe { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.foe-view { position: absolute; inset: 0; }
+.foe-body { position: absolute; left: 0; right: 0; top: 27%; height: 58%; display: flex; justify-content: center; }
+.foe-body img { height: 100%; -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
+
+/* World Heart: bg-tree.jpg if present */
+body[data-scene-id="worldHeart"] #layer-bg::before { background-image: url(../assets/img/bg-tree.jpg), url(../assets/img/test-bg.jpg); filter: none; }
+.fx-heart i { mix-blend-mode: screen; }
+.fx-heart i { inset: 0; margin: auto; left: 0; top: 0; position: absolute; width: 30vmin; height: 30vmin; border-radius: 50%; background: radial-gradient(circle, #b8ffd0, #2f9a62 30%, transparent 70%); }
+.fx-heart b { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 30vmin 12vmin #000; mix-blend-mode: normal; }
+.fx-dead { background: #000; }
+body:not([data-scene-id="worldHeart"]) :is(.fx-heart, .fx-dead) { display: none; }
+
+.foe-keeper .foe-body img { -webkit-mask-image: none; mask-image: none; }
+.foe-acrobat .foe-body img { filter: drop-shadow(0 0 3px #7fd8b0) drop-shadow(0 0 14px #2f9a62); } /* keeps the silhouette visible */

@@ -160,31 +160,183 @@ const effects = {
     return finished(tl);
   },
 
-  portalShatter: () => Promise.all([rings('#ff9a30', 1.2, 0.2, 0.7), sparks('#ffb050', 36), shake()]),
-  runeChains() {
-    const el = make('fx-chains', many(4), false);
-    return end(gsap.timeline()
-      .fromTo(el.children, { scaleX: 0 }, { scaleX: 1, duration: 0.45, stagger: 0.1, ease: 'power4.in' })
-      .call(() => shake(24))
-      .to(el, { opacity: 0, duration: 0.4 }, '+=0.5'), el);
+  // The witch in the first fight
+  foeRise({ src = 'witch', keep = false, side = 0 } = {}) {
+    if (!keep) document.querySelectorAll('.foe').forEach((f) => f.remove());
+    const el = document.createElement('div');
+    el.className = `foe foe-${src}`;
+    el.innerHTML = `<div class="foe-view"><div class="foe-body"><img src="assets/img/${src}.png" alt=""></div></div>`;
+    const body = el.querySelector('.foe-body');
+    $('#stage').appendChild(el);
+    body.style.translate = `${side}vw 0`;
+    gsap.fromTo(body, { y: '40%', opacity: 0 }, { y: '0%', opacity: 1, duration: 1.2, ease: 'power2.out' });
+    gsap.to(body.firstChild, { y: -14, duration: 1.8, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+    return Promise.resolve();
   },
-  swallowPhoton: () => flash('#bfe4ff', 0.6).then(() => sparks('#e0263a', 30, 0.8, true)),
-  yankWeb() {
-    const el = make('fx-web', '', false);
-    return end(gsap.timeline()
-      .fromTo(el, { scaleY: 0 }, { scaleY: 1, duration: 0.18 })
-      .call(() => shake(26, 0.3))
-      .to(el, { y: '100vh', rotation: 12, duration: 0.35, ease: 'back.in(2)' }, '+=0.1'), el);
-  },
-  heartZoom({ done: n = 1, total = 6 } = {}) {
-    flash('#3f8a5f', 0.6, 0.25 + 0.5 * n / total);
+  foeLunge: () => done(gsap.timeline()
+    .to('.foe-body', { scale: 1.15, duration: 3.5, ease: 'power2.in' })
+    .to('.foe-body', { scale: 1, duration: 0.3 })),
+  foeReel: () => done(gsap.timeline()
+    .to('.foe-body', { skewX: 9, x: 40, duration: 0.7, repeat: 3, yoyo: true, ease: 'sine.inOut' })
+    .set('.foe-body', { skewX: 0, x: 0 })),
+  foeDrain({ step = 1 } = {}) {
     return done(gsap.timeline()
-      .to(bg(), { scale: 1 + n * 0.09, duration: 0.15, ease: 'power3.out' })
-      .to(bg(), { scale: 1 + n * 0.07, duration: 0.35 }));
+      .to('.foe-body', { x: 'random(-18, 18)', duration: 0.07, repeat: 5, repeatRefresh: true })
+      .to('.foe-body', { x: 0, scale: 1 - step * 0.05, filter: `saturate(${1 - step * 0.14}) brightness(${1 - step * 0.07})`, duration: 0.2 }));
   },
+  // Sealed in emerald stasis, then gone
+  foeSeal() {
+    const el = $('.foe-body');
+    if (!el) return Promise.resolve();
+    const root = $('.foe');
+    gsap.killTweensOf([el, el.firstChild]);
+    flash('#4dff8a', 0.8, 0.7);
+    return end(gsap.timeline()
+      .to(el, { filter: 'sepia(1) hue-rotate(75deg) saturate(2.5) brightness(0.9)', duration: 0.5 })
+      .to(el, { scale: 0.2, opacity: 0, duration: 0.7, ease: 'power3.in' }, '+=0.9'), root);
+  },
+
+  // The portal spins open towards you and keeps turning until it is broken
+  portalShatter() {
+    document.querySelectorAll('.fx-portal').forEach((p) => p.remove());
+    document.body.classList.add('sanctum');
+    effects.foeRise({ src: 'warden' });
+    const el = make('fx-portal', '<i></i>');
+    gsap.fromTo(el.firstChild, { scale: 0.05, opacity: 0 }, { scale: 1.15, opacity: 1, duration: 3.5, ease: 'power1.out' });
+    gsap.to(el.firstChild, { rotation: 360, duration: 4, repeat: -1, ease: 'none' });
+    return Promise.resolve();
+  },
+  // Cracks into twelve wedges of paint that fly past the mask
+  portalBreak() {
+    const el = $('.fx-portal');
+    if (!el) return Promise.resolve();
+    const ring = el.firstChild;
+    gsap.killTweensOf(ring);
+    effects.foeSeal(); // the warden is taken as his portal breaks
+    const pieces = Array.from({ length: 12 }, (_, n) => {
+      const piece = ring.cloneNode();
+      const at = (d) => `${50 + 75 * Math.cos(d * Math.PI / 6)}% ${50 + 75 * Math.sin(d * Math.PI / 6)}%`;
+      piece.style.clipPath = `polygon(50% 50%, ${at(n)}, ${at(n + 1)})`;
+      el.appendChild(piece);
+      return piece;
+    });
+    ring.remove();
+    const angle = (n) => ((n + 0.5) * Math.PI) / 6 + (gsap.getProperty(pieces[n], 'rotation') * Math.PI) / 180;
+    flash('#ffb050', 0.5, 0.7);
+    shake(28);
+    return done(gsap.timeline()
+      .to(pieces, {
+        x: (n) => Math.cos(angle(n)) * window.innerWidth * 0.6,
+        y: (n) => Math.sin(angle(n)) * window.innerWidth * 0.6,
+        rotation: '+=random(-90, 90)', scale: 2, opacity: 0, duration: 0.9, ease: 'power2.out',
+      })
+      .call(() => { el.remove(); document.body.classList.remove('sanctum'); }));
+  },
+  // Chains whip in from alternate sides and stay, straining, until chainSlam
+  runeChains() {
+    effects.foeRise({ src: 'colossus' });
+    document.querySelectorAll('.fx-bind').forEach((c) => c.remove());
+    const el = make('fx-bind', many(4));
+    const tilt = [18, -16, 6, -7];
+    gsap.set(el.children, { rotation: (n) => tilt[n] });
+    gsap.fromTo(el.children,
+      { x: (n) => (n % 2 ? '110vw' : '-110vw') },
+      { x: 0, duration: 0.45, stagger: 0.3, ease: 'power3.in' });
+    gsap.to(el.children, { y: 6, duration: 0.09, repeat: -1, yoyo: true, delay: 1.4 });
+    return Promise.resolve();
+  },
+  chainSlam() {
+    const el = $('.fx-bind');
+    if (!el) return Promise.resolve();
+    gsap.killTweensOf(el.children);
+    effects.foeSeal();
+    shake(30);
+    flash('#4dff8a', 0.6, 0.6);
+    return end(gsap.timeline()
+      .to(el.children, { x: 0, y: 0, rotation: '*=0.5', scale: 0.85, duration: 0.2, ease: 'back.in(3)' })
+      .to(el, { opacity: 0, duration: 0.5 }, '+=0.5'), el);
+  },
+  // The blast swells towards you until photonSwallow drags it down
+  swallowPhoton() {
+    effects.foeRise({ src: 'knight' });
+    document.querySelectorAll('.fx-photon').forEach((p) => p.remove());
+    const el = make('fx-photon', '<i></i>');
+    gsap.fromTo(el.firstChild, { scale: 0.4, opacity: 0 }, { scale: 1.6, duration: 1.2, ease: 'power2.out' });
+    gsap.to(el.firstChild, { opacity: 1, duration: 0.2 });
+    gsap.to(el.firstChild, { rotation: 360, duration: 6, repeat: -1, ease: 'none' });
+    return Promise.resolve();
+  },
+  photonSwallow() {
+    const el = $('.fx-photon');
+    if (!el) return Promise.resolve();
+    const blast = el.firstChild;
+    gsap.killTweensOf(blast);
+    effects.foeSeal();
+    sparks('#e0263a', 44, 0.9, true);
+    return end(gsap.timeline()
+      .to(blast, { y: '55vh', scale: 0.05, rotation: '+=540', filter: 'hue-rotate(140deg)', duration: 0.8, ease: 'power3.in' })
+      .call(() => { shake(24); flash('#c4121f', 0.5, 0.6); }), el);
+  },
+  // Twisted strands of silk shoot in and burst into a sagging web over the mask
+  yankWeb() {
+    effects.foeRise({ src: 'acrobat' });
+    document.querySelectorAll('.fx-silk').forEach((w) => w.remove());
+    const cx = 800, cy = 380;
+    const P = (x, y) => `${x.toFixed(0)} ${y.toFixed(0)}`;
+    const path = (d, w, o, cls) => `<path class="${cls}" d="${d}" pathLength="1" stroke-width="${w}" opacity="${o}"/>`;
+    const rope = ''; // cobweb only, no trailing strand
+    // the splat: uneven spokes joined by drooping threads
+    const spokes = Array.from({ length: 13 }, (_, n) => ({ a: (n / 13) * Math.PI * 2 + R(-0.18, 0.18), r: R(230, 440) }));
+    const at = (s, f) => [cx + Math.cos(s.a) * s.r * f, cy + Math.sin(s.a) * s.r * f];
+    let web = spokes.map((s) => path(`M${P(cx, cy)} Q${P(...at({ a: s.a + 0.09, r: s.r }, 0.5))} ${P(...at(s, 1))}`, R(2, 5), 0.85, 'splat')).join('');
+    for (const f of [0.14, 0.25, 0.38, 0.53, 0.7, 0.87]) {
+      spokes.forEach((s, n) => {
+        const t = spokes[(n + 1) % spokes.length];
+        const [x1, y1] = at(s, f * R(0.92, 1.08)), [x2, y2] = at(t, f * R(0.92, 1.08));
+        web += path(`M${P(x1, y1)} Q${P(cx + ((x1 + x2) / 2 - cx) * 0.8, cy + ((y1 + y2) / 2 - cy) * 0.8 + R(0, 18))} ${P(x2, y2)}`, R(0.8, 2.2), R(0.4, 0.8), 'splat');
+      });
+    }
+    const el = make('fx-silk', `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${rope}${web}
+      <circle class="knot" cx="${cx}" cy="${cy}" r="26"/></svg>`, false);
+    gsap.set(el.querySelectorAll('path'), { strokeDasharray: 1, strokeDashoffset: 1 });
+    gsap.timeline()
+      .to(el.querySelectorAll('.splat'), { strokeDashoffset: 0, duration: 0.22, stagger: 0.002, ease: 'power3.out' })
+      .fromTo(el.querySelector('.knot'), { opacity: 0 }, { opacity: 0.8, duration: 0.1 }, 0.2)
+      .call(() => shake(18, 0.3), [], 0.2);
+    return Promise.resolve();
+  },
+  webYank() {
+    const el = $('.fx-silk');
+    if (!el) return Promise.resolve();
+    effects.foeSeal();
+    return end(gsap.timeline()
+      .to(el, { y: -25, duration: 0.12 })
+      .call(() => { shake(30); flash('#c4121f', 0.35, 0.4); })
+      .to(el, { y: '110vh', rotation: 16, opacity: 0, duration: 0.4, ease: 'power3.in' }), el);
+  },
+  // Each press: closer to the tree, the heart thuds harder, the dark closes in
+  heartZoom({ done: n = 1, total = 6 } = {}) {
+    let heart = $('.fx-heart');
+    if (!heart) heart = make('fx-heart', '<i></i><b></b>', false);
+    const [glow, dark] = heart.children;
+    const k = n / total;
+    shake(4 + 14 * k, 0.3);
+    gsap.to('.foe', { scale: 1 + n * 0.12, duration: 0.3 });
+    return done(gsap.timeline()
+      .to(bg(), { scale: 1 + n * 0.14, duration: 0.18, ease: 'power3.out' }, 0)
+      .fromTo(glow, { scale: 0.5 + k, opacity: 1 }, { scale: 1.3 + k * 2, opacity: 0.25 + 0.4 * k, duration: 0.55 }, 0)
+      .to(dark, { opacity: k, duration: 0.3 }, 0)
+      .to(bg(), { scale: 1 + n * 0.12, duration: 0.4 }, 0.18));
+  },
+  // Silence, the light goes out, the body crumbles, one glint of green
   huskCollapse() {
-    gsap.set(bg(), { clearProps: 'transform' });
-    return sparks('#8a7a5c', 50, 1.3).then(() => flash('#4dff8a', 0.35));
+    $('.fx-heart')?.remove();
+    gsap.to('.foe', { filter: 'grayscale(1) brightness(0.4)', scaleY: 0.2, y: '25%', opacity: 0, duration: 1.6, delay: 0.9 });
+    const el = make('fx-white fx-dead', '', false);
+    return done(gsap.timeline().fromTo(el, { opacity: 0 }, { opacity: 0.9, duration: 0.15 }).to({}, { duration: 0.9 }))
+      .then(() => sparks('#8a7a5c', 60, 1.6))
+      .then(() => flash('#4dff8a', 0.3))
+      .then(() => { el.remove(); gsap.set(bg(), { clearProps: 'transform' }); });
   },
   lightning_strike: () => (document.body.classList.remove('mask-off'), Promise.all([bolts('#ffe9a0'), flash('#fff3c4', 0.4, 0.6)])),
   hit_confirm: () => Promise.all([shake(24), sparks('#ffc070', 26, 0.6)]),
@@ -210,7 +362,7 @@ const effects = {
       .fromTo(el, { scale: 2.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 3 })
       .to(el, { opacity: 0, duration: 0.5 }, '+=1'), el);
   },
-  witchFreeze: () => Promise.all([flash('#3fd07a', 1), sparks('#8dffc0', 40, 1.2, true)]),
+  witchFreeze: () => (effects.foeRise({ src: 'hexer', keep: true, side: 24 }), gsap.delayedCall(3, () => $('.foe') && effects.foeSeal()), Promise.all([flash('#3fd07a', 1), sparks('#8dffc0', 40, 1.2, true)])),
   vaultPan: () => done(gsap.timeline()
     .fromTo(bg(), { scale: 1.6, xPercent: -18 }, { scale: 1.6, xPercent: 18, duration: 4, ease: 'sine.inOut' })
     .to(bg(), { scale: 1, xPercent: 0, duration: 1.2 })
@@ -245,3 +397,11 @@ export const fx = {
     return effects[name](options);
   },
 };
+
+// Opponents belong to one scene: clear them on a change, and bring in the storm warrior
+new MutationObserver(() => {
+  document.querySelectorAll('.foe').forEach((f) => f.remove());
+  const src = { clashThor: 'stormlord', finalThor: 'stormlord', fightSue: 'veil', worldHeart: 'keeper' }[document.body.dataset.sceneId];
+  if (src) effects.foeRise({ src });
+  if (src === 'keeper') gsap.killTweensOf('.foe img'); // he does not move
+}).observe(document.body, { attributes: true, attributeFilter: ['data-scene-id'] });
