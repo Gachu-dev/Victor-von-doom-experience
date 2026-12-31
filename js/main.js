@@ -4,7 +4,6 @@
 // (16:9 #stage sizing is handled directly in CSS via min(100vw, 100vh*16/9).)
 
 import { ui as realUi } from './ui/say.js';
-import { createStubs } from './engine/stubs.js';
 import { setQtePaused } from './engine/qte.js';
 import { createSceneManager, SCENE_ORDER, MAIN_FIGHTS } from './engine/sceneManager.js';
 
@@ -224,8 +223,7 @@ async function init() {
   });
 
   // Wire Person C's real UI.
-  // No real js/fx/, css/fx.css, or audio module exists in the repo yet — keep safe stubs.
-  const { audio } = createStubs();
+  const { audio } = await import('./ui/audio.js');
   const { fx } = await import('./fx/index.js');
   const manager = createSceneManager({ fx, ui: realUi, audio });
 

@@ -139,19 +139,19 @@ body:is(.theme-battleworld, .theme-void) .say { justify-content: flex-end; }
 #stage .say, body > .say { justify-content: flex-end; padding: 0 1rem 2.5vh; }
 body:not([data-scene-id="prologue"]) .say:not(#_) { background: transparent; }
 .say::before { background: linear-gradient(transparent 70%, #3a0808); }
-.say .say-inner, .say .say-chronicle-card { position: relative; box-sizing: border-box; width: min(820px, 94%); max-width: none; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.9rem 3rem 0.7rem; text-align: center;
+.say .say-inner, .say .say-chronicle-card { position: relative; box-sizing: border-box; width: min(940px, 94%); max-width: none; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 1.15rem 3.4rem 0.95rem; text-align: center;
   background: repeating-linear-gradient(97deg, transparent 0 3px, #5a3b180a 3px 5px), radial-gradient(ellipse, #d6c49a, #b9a273 70%, #8a7042); border: 0; box-shadow: 0 10px 30px #000b, inset 0 0 24px #2a1a0899; }
 /* wooden scroll rods with bronze caps */
 .say .say-inner::before, .say .say-chronicle-card::before, .say .say-inner::after, .say .say-chronicle-card::after { content: ""; position: absolute; top: -10px; bottom: -10px; width: 16px; border-radius: 8px; background: linear-gradient(#c69a5e 0 9px, transparent 9px calc(100% - 9px), #c69a5e calc(100% - 9px)), linear-gradient(90deg, #120c07, #6b4a28 45%, #120c07); box-shadow: 0 4px 10px #000a; }
 .say .say-inner::before, .say .say-chronicle-card::before { left: -12px; }
 .say .say-inner::after, .say .say-chronicle-card::after { right: -12px; }
-.say .say-header, .say .say-speaker { font-family: Cinzel, Georgia, serif; font-size: 0.68rem; letter-spacing: 0.28em; border: 0; padding: 0; width: auto; }
+.say .say-header, .say .say-speaker { font-family: Cinzel, Georgia, serif; font-size: 0.78rem; letter-spacing: 0.28em; border: 0; padding: 0; width: auto; }
 .say .say-speaker::before { content: "— "; }
 .say .say-speaker::after { content: " —"; }
-.say .say-line, .say.is-chronicle .say-line { width: auto; max-width: 68ch; margin: 0; text-align: center; font: clamp(0.95rem, 2.2vmin, 1.2rem)/1.45 "IM Fell English", Georgia, serif; }
+.say .say-line, .say.is-chronicle .say-line { width: auto; max-width: 68ch; margin: 0; text-align: center; font: clamp(1.1rem, 2.55vmin, 1.4rem)/1.45 "IM Fell English", Georgia, serif; }
 .say.is-chronicle .say-line { text-align: left; width: 100%; }
 .say.is-chronicle .say-line::first-letter { float: left; font: 700 2.5em/0.95 Cinzel, Georgia, serif; color: #c69a5e; padding: 0.04em 0.12em 0 0; }
-.say .say-cue { margin: 0; font-size: 0.6rem; }
+.say .say-cue { margin: 0; font-size: 0.68rem; }
 .say.gold .say-inner, .say.gold .say-chronicle-card { background: radial-gradient(ellipse at 50% 0, #fffdf6f2, #eadfc4f2); box-shadow: 0 10px 30px #6649; }
 .say.gold .say-line { color: #141210; }
 .say .say-line { color: #24170b !important; text-shadow: none; }
