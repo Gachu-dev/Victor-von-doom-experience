@@ -101,3 +101,101 @@ body:not([data-scene-id="worldHeart"]) :is(.fx-heart, .fx-dead) { display: none;
 
 .foe-keeper .foe-body img { -webkit-mask-image: none; mask-image: none; }
 .foe-acrobat .foe-body img { filter: drop-shadow(0 0 3px #7fd8b0) drop-shadow(0 0 14px #2f9a62); } /* keeps the silhouette visible */
+
+/* Acts III and IV */
+.fx-storm svg { stroke-width: initial; stroke-linejoin: round; filter: drop-shadow(0 0 14px #ffc940); }
+.fx-embers i { left: 0; top: 0; width: 0.9vmin; height: 0.9vmin; border-radius: 50%; background: var(--c); box-shadow: 0 0 12px 3px var(--c); }
+.fx-cannon i { top: auto; bottom: -5%; width: 75%; height: 7vmin; transform-origin: 0 50%; border-radius: 4vmin; background: linear-gradient(transparent, #2fe0b0, #fff, #2fe0b0, transparent); }
+.fx-cannon i:first-child { left: 0; }
+.fx-cannon i:nth-child(2) { left: 100%; }
+.fx-cannon b { position: absolute; left: 50%; top: 52%; width: 30vmin; height: 30vmin; margin: -15vmin; border-radius: 50%; background: radial-gradient(circle, #fff 20%, #5fffd0 40%, transparent 70%); }
+.fx-force i { width: 60vmin; height: 60vmin; margin: -30vmin; border-radius: 50%; background: radial-gradient(circle, transparent 52%, #a9d8ff55 64%, #eaf6ffaa 68%, transparent 71%); will-change: transform, opacity; }
+.fx-shards i { width: 9vmin; height: 7vmin; background: linear-gradient(135deg, #8a6a45, #2b2118 60%, #120d09); clip-path: polygon(10% 0, 100% 25%, 65% 100%, 0 70%); }
+.vault { position: absolute; inset: 0; z-index: 6; pointer-events: none; display: flex; align-items: flex-end; justify-content: center; gap: 1%; padding: 0 2% 12%; background: #030a06cc; }
+.vault figure { margin: 0; width: 15%; height: 55%; display: flex; justify-content: center; overflow: hidden; border-radius: 50% 50% 0 0; background: linear-gradient(#2f9a6222, #2f9a6277); box-shadow: inset 0 0 4vmin #6dffa6aa, 0 0 3vmin #2f9a62; }
+.vault img { height: 100%; filter: sepia(1) hue-rotate(75deg) saturate(2) brightness(0.8); }
+body:not([data-scene-id="vault"]) .vault { display: none; }
+.fx-swarm i { width: 8vmin; height: 17vmin; margin: -8vmin -4vmin; border-radius: 50% 50% 20% 20%; background: radial-gradient(circle at 50% 22%, #9dffc4 0 4%, #0b1a12 14%, #050805 55%, transparent 72%); filter: drop-shadow(0 0 8px #2f9a62); }
+.fx-beam i { top: 45%; bottom: -5%; width: 16vmin; height: auto; margin-left: -8vmin; transform-origin: bottom; background: linear-gradient(90deg, transparent, #2fe07a, #fff, #2fe07a, transparent); }
+.fx-beam b { position: absolute; left: 50%; top: 45%; width: 24vmin; height: 24vmin; margin: -12vmin; border-radius: 50%; background: radial-gradient(circle, #fff, #4dff8a 35%, transparent 70%); }
+body:not([data-scene-id="finalThor"]) :is(.fx-swarm, .fx-beam) { display: none; }
+.fx-seal i { left: -10%; top: calc(50% - 6vmin); width: 120%; height: 12vmin; background: url(../assets/img/chain.png) center / auto 100% repeat-x; filter: sepia(1) hue-rotate(75deg) saturate(3) drop-shadow(0 0 10px #4dff8a); }
+
+/* Epilogue art */
+.ep-art { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; display: none; }
+body.theme-battleworld .ep-throne, body.theme-void .ep-void { display: block; }
+body:is(.theme-battleworld, .theme-void) .say { justify-content: flex-end; }
+.ep-rays { position: absolute; left: 50%; top: 40%; width: 180vmax; height: 180vmax; margin: -90vmax; background: repeating-conic-gradient(#e8c46a55 0 5deg, transparent 5deg 15deg); -webkit-mask-image: radial-gradient(circle, #000, transparent 55%); mask-image: radial-gradient(circle, #000, transparent 55%); }
+.ep-seat { position: absolute; left: 50%; bottom: 22%; width: 26vmin; height: 58vmin; margin-left: -13vmin; border-radius: 13vmin 13vmin 0 0; border: 1.5vmin solid #c9a24a; background: linear-gradient(#fffaf0, #e9dcc0); box-shadow: 0 0 6vmin #e8c46a; }
+.ep-throne img { position: absolute; left: 50%; bottom: 24%; height: 55%; transform: translateX(-50%); }
+.ep-steps { position: absolute; left: 0; right: 0; bottom: 0; height: 22%; display: flex; flex-direction: column; align-items: center; }
+.ep-steps i { flex: 1; width: 44%; background: linear-gradient(#fffaf0, #d8c8a4); border-top: 3px solid #c9a24a; }
+.ep-steps i:nth-child(2) { width: 58%; }
+.ep-steps i:nth-child(3) { width: 74%; }
+.ep-tree { position: absolute; inset: 0; background: url(../assets/img/bg-tree.jpg) center / cover; filter: brightness(0.35); }
+.ep-void .ep-loki { position: absolute; left: 50%; top: 4%; height: 85%; transform: translateX(-50%); }
+
+/* Dialogue: Latverian scripture, a narrow manuscript strip at the foot of the screen (overrides ui.css) */
+#stage .say, body > .say { justify-content: flex-end; padding: 0 1rem 2.5vh; }
+body:not([data-scene-id="prologue"]) .say:not(#_) { background: transparent; }
+.say::before { background: linear-gradient(transparent 70%, #3a0808); }
+.say .say-inner, .say .say-chronicle-card { position: relative; box-sizing: border-box; width: min(820px, 94%); max-width: none; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.9rem 3rem 0.7rem; text-align: center;
+  background: repeating-linear-gradient(97deg, transparent 0 3px, #5a3b180a 3px 5px), radial-gradient(ellipse, #d6c49a, #b9a273 70%, #8a7042); border: 0; box-shadow: 0 10px 30px #000b, inset 0 0 24px #2a1a0899; }
+/* wooden scroll rods with bronze caps */
+.say .say-inner::before, .say .say-chronicle-card::before, .say .say-inner::after, .say .say-chronicle-card::after { content: ""; position: absolute; top: -10px; bottom: -10px; width: 16px; border-radius: 8px; background: linear-gradient(#c69a5e 0 9px, transparent 9px calc(100% - 9px), #c69a5e calc(100% - 9px)), linear-gradient(90deg, #120c07, #6b4a28 45%, #120c07); box-shadow: 0 4px 10px #000a; }
+.say .say-inner::before, .say .say-chronicle-card::before { left: -12px; }
+.say .say-inner::after, .say .say-chronicle-card::after { right: -12px; }
+.say .say-header, .say .say-speaker { font-family: Cinzel, Georgia, serif; font-size: 0.68rem; letter-spacing: 0.28em; border: 0; padding: 0; width: auto; }
+.say .say-speaker::before { content: "— "; }
+.say .say-speaker::after { content: " —"; }
+.say .say-line, .say.is-chronicle .say-line { width: auto; max-width: 68ch; margin: 0; text-align: center; font: clamp(0.95rem, 2.2vmin, 1.2rem)/1.45 "IM Fell English", Georgia, serif; }
+.say.is-chronicle .say-line { text-align: left; width: 100%; }
+.say.is-chronicle .say-line::first-letter { float: left; font: 700 2.5em/0.95 Cinzel, Georgia, serif; color: #c69a5e; padding: 0.04em 0.12em 0 0; }
+.say .say-cue { margin: 0; font-size: 0.6rem; }
+.say.gold .say-inner, .say.gold .say-chronicle-card { background: radial-gradient(ellipse at 50% 0, #fffdf6f2, #eadfc4f2); box-shadow: 0 10px 30px #6649; }
+.say.gold .say-line { color: #141210; }
+.say .say-line { color: #24170b !important; text-shadow: none; }
+.say .say-header, .say .say-speaker, .say .say-speaker[data-speaker] { color: #1f4a31; font-weight: 700; }
+.say.is-chronicle .say-line::first-letter { color: #5c1a14; }
+.say .say-cue { color: #4a3318; }
+.say .say-header::before { content: "✠ "; color: #5c1a14; }
+.say .say-header::after { content: " ✠"; color: #5c1a14; }
+.fx-photon i { left: 50%; top: 68%; right: auto; bottom: auto; margin: -17vmin; width: 34vmin; height: 34vmin; }
+.fx-tunnel { will-change: transform, opacity; }
+.fx-dust { position: absolute; inset: 0; z-index: 26; pointer-events: none; }
+.ep-mini { position: absolute; left: 50%; top: 66%; width: 18vmin; height: 18vmin; margin: -9vmin; }
+.ep-realm { position: absolute; inset: 0; overflow: hidden; border-radius: 50%; background: radial-gradient(circle, #fffaf0, #e8c46a 75%); box-shadow: inset 0 0 3vmin 1vmin #1f7a4a; }
+.ep-mini .ep-seat { left: 30%; bottom: 14%; width: 40%; height: 68%; margin: 0; border-width: 0.4vmin; }
+.ep-realm img { position: absolute; left: 50%; bottom: 6%; height: 88%; transform: translateX(-50%); }
+
+/* a supplied emperor.png fills the whole screen */
+.ep-mini { margin: 0; }
+.has-art > :is(.ep-rays, .ep-seat, .ep-steps) { display: none; }
+.has-art > img, .ep-throne.has-art > img { position: absolute; left: 0; top: 0; bottom: auto; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; transform: none; }
+/* Loki's magic: painted brushwork, black areas masked away */
+.ep-mini i { position: absolute; inset: -48%; background: url(../assets/img/portal.jpg) center / cover; -webkit-mask: url(../assets/img/portal.jpg) center / cover; mask: url(../assets/img/portal.jpg) center / cover; mask-mode: luminance; filter: hue-rotate(105deg) saturate(1.2) brightness(1.15); }
+.ep-mini i:last-child { inset: -75%; opacity: 0.75; }
+.ep-mini i.aura { inset: -110%; background-image: url(../assets/img/hex-burst.jpg); -webkit-mask-image: url(../assets/img/hex-burst.jpg); mask-image: url(../assets/img/hex-burst.jpg); filter: hue-rotate(135deg) brightness(1.2); }
+
+/* throne scene: starts close on the centre and slowly pulls back */
+.ep-throne.has-art > img { animation: ep-pull 20s cubic-bezier(0.25, 0.4, 0.35, 1) both; transform-origin: 50% 45%; }
+@keyframes ep-pull { from { transform: scale(2.2); } to { transform: scale(1); } }
+
+/* the shrunken realm as a living orb: soft wavering edge, swirling inner light, glass glint */
+.ep-mini .ep-realm { --edge: 180%; border-radius: 0; box-shadow: none; -webkit-mask-image: radial-gradient(closest-side, #000 calc(var(--edge) - 32%), transparent var(--edge)); mask-image: radial-gradient(closest-side, #000 calc(var(--edge) - 32%), transparent var(--edge)); }
+.ep-mini .ep-realm::before, .ep-mini .ep-realm::after { content: ""; position: absolute; inset: -12%; z-index: 1; opacity: 0; transition: opacity 2s; mix-blend-mode: screen; }
+.ep-mini .ep-realm::before { background: url(../assets/img/hex-burst.jpg) center / cover; filter: hue-rotate(135deg) brightness(1.3); animation: ep-swirl 9s linear infinite; }
+.ep-mini .ep-realm::after { inset: 0; background: radial-gradient(ellipse 22% 14% at 34% 28%, #fffc, transparent), radial-gradient(circle closest-side, transparent 30%, #2fe07acc 70%, #0b5a32 90%, #8dffc0 100%); }
+.ep-mini.is-orb .ep-realm { animation: ep-blob 3.2s ease-in-out infinite alternate; }
+.ep-mini.is-orb .ep-realm::before { opacity: 0.55; }
+.ep-mini.is-orb .ep-realm::after { opacity: 1; }
+.ep-mini i:not(.aura) { inset: -32%; }
+.ep-mini i:last-child:not(.aura) { inset: -62%; }
+@keyframes ep-swirl { to { rotate: 360deg; } }
+@keyframes ep-blob { 0% { border-radius: 46% 54% 52% 48% / 52% 45% 55% 48%; rotate: -3deg; } 50% { border-radius: 55% 45% 43% 57% / 47% 56% 44% 53%; scale: 1.06 0.95; } 100% { border-radius: 48% 52% 57% 43% / 55% 48% 52% 45%; rotate: 3deg; scale: 0.95 1.06; } }
+.ep-mini .ep-realm::after { mix-blend-mode: normal; }
+
+/* Loki's smile: fades in over the calm art */
+.ep-void .ep-smile { visibility: hidden; opacity: 0; transition: opacity 1.4s ease, visibility 1.4s; }
+.ep-void .ep-smile.is-on { visibility: visible; opacity: 1; }
+.ep-void .ep-loki.is-off { opacity: 0 !important; transition: opacity 0.6s ease 1s; }

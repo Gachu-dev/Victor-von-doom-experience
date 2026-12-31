@@ -1,5 +1,5 @@
 export default async function vault({ fx, ui }) {
-  await fx.play('vaultPan'); // A: slow pull-back across the captives
+  void fx.play('vaultPan').catch(() => {}); // the text appears while the camera pans; // A: slow pull-back across the captives
   await ui.say(
     ['Wanda—returned to her cage. Strange. Wong. Hulk. Captain Marvel. Monica. Spider-Man. Reed. Sue.'],
     {

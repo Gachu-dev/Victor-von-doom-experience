@@ -295,39 +295,33 @@ body[data-scene-id="epilogue"].theme-void .say::before {
   will-change: transform, opacity;
 }
 
-/* ===== Medieval Doom story screens (not the white-and-gold ending) ===== */
-body .say:not(.gold) {
-  background: radial-gradient(ellipse at 50% 40%, #17261d 0%, #0a0d0a 55%, #030302 100%);
+
+/* Opening cards: no dialogue box, just centred type over the dark */
+.title.intro { cursor: pointer; gap: 0; background: radial-gradient(ellipse at 50% 55%, #10301f, #030906 45%, #000 75%); }
+.intro-body { display: flex; flex-direction: column; align-items: center; gap: 1.8rem; animation: intro-zoom 9s ease-out both; }
+.intro-body > * { margin: 0; animation: intro-in 1.4s ease-out both; }
+.intro-eyebrow { color: #6f9674; font: 1.1rem Georgia, serif; letter-spacing: 0.7em; padding-left: 0.7em; }
+#layer-ui .title.intro h2 { color: #cfe3c8; font: 400 clamp(2rem, 5.5vw, 5rem)/1.2 "IM Fell English", Georgia, serif;
+  letter-spacing: 0.16em; padding-left: 0.16em; text-shadow: 0 0 1.2rem #4f9a68, 0 0 4rem #1f6b3d; animation-delay: 0.3s; }
+.intro-text { text-wrap: balance; max-width: 36ch; color: #a9c2a6; font: italic 1.5rem/1.6 "IM Fell English", Georgia, serif; animation-delay: 1s; }
+.title.intro.intro-out { pointer-events: none; opacity: 0; transition: opacity 0.7s ease-in; }
+@keyframes intro-in { from { opacity: 0; filter: blur(10px); } to { opacity: 1; filter: blur(0); } }
+@keyframes intro-zoom { from { transform: scale(0.96); } to { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .intro-body, .intro-body > * { animation: none; } }
+.intro-statement { max-width: 30ch; text-wrap: balance; color: #cfe3c8; font: 400 clamp(1.6rem, 3.6vw, 3.2rem)/1.5 "IM Fell English", Georgia, serif; text-shadow: 0 0 1.2rem #1f6b3d; animation-delay: 0.2s; }
+
+/* Title screen artwork: tapestry stays clear, name and button sit low over the steps */
+.title:not(.intro) {
+  justify-content: flex-end; gap: 1.6%; padding-bottom: 2.5%;
+  background: linear-gradient(to top, rgba(2,5,3,0.92), rgba(2,5,3,0.65) 18%, transparent 40%),
+    url("../assets/img/bg-title.jpg") center / cover no-repeat #000;
 }
-body .say:not(.gold) .say-inner,
-body .say:not(.gold) .say-chronicle-card {
-  position: relative; box-sizing: border-box; max-width: min(860px, 88vw); margin: auto;
-  padding: clamp(36px, 6vh, 64px) clamp(28px, 5vw, 72px);
-  text-align: center; border: 14px solid transparent;
-  border-image: linear-gradient(145deg, #77736a, #1b1a18 25%, #5a564e 50%, #151412 75%, #6b665d) 14;
-  background:
-    repeating-linear-gradient(97deg, transparent 0 3px, #5a3b1808 3px 5px),
-    radial-gradient(ellipse, #d6c49a 0%, #b9a273 65%, #6e5630 100%);
-  box-shadow: 0 0 0 2px #000, 0 24px 70px #000, inset 0 0 60px #2a1a08aa;
+#layer-ui .title:not(.intro) h1 {
+  font-size: min(6.4vw, 11.4vh); line-height: 1; letter-spacing: 0.42em; padding-left: 0.42em; color: #e4ecd6;
+  text-shadow: 0 0.05em 0.1em #000, 0 0 0.35em #000, 0 0 0.8em #1f6b3d;
 }
-/* iron rivets */
-body .say:not(.gold) .say-inner::before,
-body .say:not(.gold) .say-chronicle-card::before {
-  content: ""; position: absolute; inset: -11px; pointer-events: none;
-  --r: radial-gradient(circle at 35% 35%, #d8d2c4, #55514a 45%, #0c0b0a 70%, transparent 72%);
-  background: var(--r) 0 0, var(--r) 100% 0, var(--r) 0 100%, var(--r) 100% 100%;
-  background-size: 16px 16px; background-repeat: no-repeat;
+.title:not(.intro) button {
+  font-size: min(1.25vw, 2.2vh); letter-spacing: 0.6em; padding: 0.8em 3em 0.8em 3.6em;
+  color: #e4ecd6; background: rgba(4,14,8,0.7); border-color: #8fb48f; transition: background 0.25s, box-shadow 0.25s;
 }
-body .say:not(.gold) .say-header,
-body .say:not(.gold) .say-speaker {
-  font-family: 'Cinzel', Georgia, serif; font-weight: 700; letter-spacing: 0.28em; color: #1f4a31; text-shadow: none;
-}
-body .say:not(.gold) .say-header::after,
-body .say:not(.gold) .say-speaker::after {
-  content: "⚜"; display: block; margin: 8px 0 14px; color: #5c1a14; letter-spacing: 0;
-}
-body .say:not(.gold) .say-line {
-  font-family: 'IM Fell English', Georgia, serif; color: #24170b !important; text-shadow: none;
-  font-size: clamp(1.2rem, 2.4vw, 1.8rem); line-height: 1.55;
-}
-body .say:not(.gold) .say-cue { color: #4a3318; font-family: 'Cinzel', Georgia, serif; }
+.title:not(.intro) button:hover, .title:not(.intro) button:focus-visible { background: #123322; box-shadow: 0 0 1.4em #2f8a54; }

@@ -39,9 +39,13 @@ export default async function finalThor({ fx, qte, ui, audio, state }) {
 
   // Exchange of blows (normal crack/defeat rules apply)
   await qte({ key: 'A', type: 'tap', timeMs: 3000, label: 'PARRY' });
+  void safeFx(fx, 'thorParry');
   await qte({ key: 'D', type: 'tap', timeMs: 3000, label: 'COUNTER' });
+  void safeFx(fx, 'thorCounter');
   await qte({ key: 'A', type: 'tap', timeMs: 2800, label: 'PARRY' });
+  void safeFx(fx, 'thorParry');
   await qte({ key: 'D', type: 'tap', timeMs: 2800, label: 'COUNTER' });
+  void safeFx(fx, 'thorCounter');
 
   // The Swarm
   await ui.say(
@@ -49,12 +53,14 @@ export default async function finalThor({ fx, qte, ui, audio, state }) {
     { speaker: 'DOOM' }
   );
   await qte({ key: 'E', type: 'hold', count: 1.2, timeMs: 3500, label: 'UNLEASH THE SWARM' });
+  void safeFx(fx, 'swarm');
   await ui.say(
     ['Black sorcery splits the stone floor. Clawing necromantic wraiths pour out of the cracks—dozens of hollow, shrieking horrors piling onto Thor at once, burying the Thunderer beneath a writhing mountain of dead magic.'],
     { mode: 'chronicle' }
   );
 
   // ── PHASE 2 — ODINFORCE UNBOUND (Scripted Overwhelm, Non-Lethal) ─────────────
+  void safeFx(fx, 'swarmBurst');
   void safeFx(fx, 'lightning_strike');
   void safeAudio(audio, 'odinforce_burst');
   state?.shake?.({ heavy: true });
@@ -78,6 +84,7 @@ export default async function finalThor({ fx, qte, ui, audio, state }) {
     { speaker: 'DOOM' }
   );
   await qte({ key: 'Space', type: 'hold', count: 1, timeMs: 3000, label: 'SEAL THE GOD', scriptedFail: true });
+  void safeFx(fx, 'sealShatter');
   await ui.say(
     ["The exact emerald chains that broke Strange, Hulk, and Reed snap shut around Thor's chest—and shatter like glass. He does not slow down. He does not even flinch. Thor walks straight through Doom's strongest spell."],
     { mode: 'chronicle' }
@@ -89,6 +96,7 @@ export default async function finalThor({ fx, qte, ui, audio, state }) {
 
   // Every Attack Shatters (Doom Driven Back)
   await qte({ key: 'Q', type: 'tap', timeMs: 2500, label: 'DISCHARGE CHAOS', scriptedFail: true });
+  void safeFx(fx, 'chaosScatter');
   await ui.say(
     ["Chaos Magic slams into Thor's chest and scatters harmlessly into sparks. His counterblow cracks the armor and drives Doom backward."],
     { mode: 'chronicle' }
@@ -125,7 +133,7 @@ export default async function finalThor({ fx, qte, ui, audio, state }) {
   // Final Real Strike (normal QTE)
   await qte({ key: 'Space', type: 'tap', timeMs: 3500, label: 'SEIZE THE OPENING' });
 
-  void safeFx(fx, 'hit_confirm');
+  void safeFx(fx, 'doomBeam');
   void safeAudio(audio, 'magic_pierce');
 
   await ui.say(
@@ -142,6 +150,8 @@ export default async function finalThor({ fx, qte, ui, audio, state }) {
     ["The golden lightning dies in Odinson's eyes. The last god standing collapses onto the shattered stone—and Doom steps over him toward the collapsing sky."],
     { mode: 'chronicle' }
   );
+
+  await safeFx(fx, 'goldDust');
 
   return true;
 }

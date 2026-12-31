@@ -1,3 +1,4 @@
+import { finale } from './finale.js';
 // All visual effects. Uses the global gsap. Every play() returns a Promise.
 const $ = (s) => document.querySelector(s);
 const bg = () => $('#layer-bg') || $('#stage');
@@ -261,7 +262,7 @@ const effects = {
     effects.foeRise({ src: 'knight' });
     document.querySelectorAll('.fx-photon').forEach((p) => p.remove());
     const el = make('fx-photon', '<i></i>');
-    gsap.fromTo(el.firstChild, { scale: 0.4, opacity: 0 }, { scale: 1.6, duration: 1.2, ease: 'power2.out' });
+    gsap.fromTo(el.firstChild, { scale: 0.3, opacity: 0 }, { scale: 1, duration: 1.2, ease: 'power2.out' });
     gsap.to(el.firstChild, { opacity: 1, duration: 0.2 });
     gsap.to(el.firstChild, { rotation: 360, duration: 6, repeat: -1, ease: 'none' });
     return Promise.resolve();
@@ -274,7 +275,7 @@ const effects = {
     effects.foeSeal();
     sparks('#e0263a', 44, 0.9, true);
     return end(gsap.timeline()
-      .to(blast, { y: '55vh', scale: 0.05, rotation: '+=540', filter: 'hue-rotate(140deg)', duration: 0.8, ease: 'power3.in' })
+      .to(blast, { y: '30vh', scale: 0.05, rotation: '+=540', filter: 'hue-rotate(140deg)', duration: 0.8, ease: 'power3.in' })
       .call(() => { shake(24); flash('#c4121f', 0.5, 0.6); }), el);
   },
   // Twisted strands of silk shoot in and burst into a sagging web over the mask
@@ -391,6 +392,8 @@ const effects = {
   },
 };
 
+Object.assign(effects, finale({ effects, make, end, done, flash, shake, rings, sparks }));
+
 export const fx = {
   play(name, options) {
     if (!effects[name]) { console.warn(`fx: "${name}" is not built`); return Promise.resolve(); }
@@ -400,7 +403,7 @@ export const fx = {
 
 // Opponents belong to one scene: clear them on a change, and bring in the storm warrior
 new MutationObserver(() => {
-  document.querySelectorAll('.foe').forEach((f) => f.remove());
+  document.querySelectorAll('.foe, .vault, .ep-art').forEach((f) => f.remove());
   const src = { clashThor: 'stormlord', finalThor: 'stormlord', fightSue: 'veil', worldHeart: 'keeper' }[document.body.dataset.sceneId];
   if (src) effects.foeRise({ src });
   if (src === 'keeper') gsap.killTweensOf('.foe img'); // he does not move

@@ -61,59 +61,6 @@ async function runWhiteFireBloom(fx) {
   veil.remove();
 }
 
-async function runEclipseZoomOut(fx) {
-  const veil = document.createElement('div');
-  veil.className = 'epilogue-transition-layer epilogue-eclipse-veil';
-
-  const orb = document.createElement('div');
-  orb.className = 'epilogue-orb';
-  const emeraldHalo = document.createElement('div');
-  emeraldHalo.className = 'epilogue-orb-emerald';
-
-  veil.append(emeraldHalo, orb);
-  getUiMount().append(veil);
-
-  // 1. Fade opaque dark veil (#060807) to opacity: 1 over 1.2s.
-  await animateOpacity(veil, 1, 1.2, 'power2.inOut');
-
-  // 2. While fully veiled, instantly strip Battleworld theme & lock static dark void (#060807).
-  document.body.classList.remove('theme-battleworld');
-  document.body.classList.add('theme-void');
-  void document.body.offsetHeight; // force layout flush so #stage/#layer-ui are 100% solid #060807
-  void safeFx(fx, 'shrinkToCard');
-
-  // 3. Run the shrinking golden orb -> subtle emerald halo ON TOP of the opaque dark veil.
-  if (window.gsap) {
-    await new Promise((resolve) => {
-      window.gsap.timeline({ onComplete: resolve })
-        .fromTo(
-          orb,
-          { scale: 3.2, opacity: 0.88 },
-          { scale: 0.04, opacity: 0.08, duration: 1.2, ease: 'power3.inOut' },
-          0
-        )
-        .to(orb, { opacity: 0, duration: 0.28, ease: 'power2.out' }, 0.92)
-        .fromTo(
-          emeraldHalo,
-          { scale: 0.25, opacity: 0 },
-          { scale: 1.15, opacity: 0.55, duration: 0.55, ease: 'power2.out' },
-          0.55
-        )
-        .to(emeraldHalo, { opacity: 0, scale: 1.4, duration: 0.45, ease: 'power2.in' }, 0.95);
-    });
-  } else {
-    orb.style.opacity = '0.6';
-    orb.style.transition = 'transform 1200ms ease-in-out, opacity 1200ms ease-in-out';
-    orb.style.transform = 'scale(0.05)';
-    orb.style.opacity = '0';
-    await sleep(1220);
-  }
-
-  // 4. Hold quiet darkness (0.35s), then remove veil seamlessly over identical solid #060807.
-  await sleep(350);
-  veil.remove();
-}
-
 export default async function epilogue({ fx, ui }) {
   try {
     // Smooth white-fire bloom bridging incursion -> alabaster/gold Battleworld.
@@ -159,7 +106,10 @@ export default async function epilogue({ fx, ui }) {
     );
 
     // Opaque eclipse fade -> hidden instant swap to static #060807 void -> orb zoom-out -> remove veil.
-    await runEclipseZoomOut(fx);
+    // No eclipse veil: the throne shrinks in one continuous shot.
+    document.body.classList.remove('theme-battleworld');
+    document.body.classList.add('theme-void');
+    await safeFx(fx, 'shrinkToCard');
 
     // Slides 6–8 share the completely static body.theme-void #060807 backdrop (zero overlays/resets).
     await ui.say(
@@ -170,6 +120,7 @@ export default async function epilogue({ fx, ui }) {
         fadeInMs: 500,
       }
     );
+    void safeFx(fx, 'lokiSmile');
     await ui.say(
       ['Let him believe he built eternity.'],
       { speaker: 'LOKI', fadeInMs: 400 }
